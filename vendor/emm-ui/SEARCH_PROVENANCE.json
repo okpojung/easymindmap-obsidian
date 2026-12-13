@@ -1,0 +1,43 @@
+{
+  "sources": [
+    {
+      "source": "ui-work/core2/apps/frontend/src/components/left-sidebar/SearchPanel.tsx",
+      "sourceSha256": "8c056850c3bf889b42fc4c1142b625a46445ea00f7271e2089c93aaab28a5f11"
+    },
+    {
+      "source": "ui-work/core2/apps/frontend/src/editor/node-renderer/RichTextHtml.tsx",
+      "sourceSha256": "680d6c0d839142bf19355e9a3b67370a28b96fe9c8213d4d9a8a6389443203aa"
+    },
+    {
+      "source": "ui-work/core2/apps/frontend/src/editor/node-renderer/mdCheck.ts",
+      "sourceSha256": "14670874fd6dfe9e54c2c99559ee62423b651975fd30feb4a0636046686a8e71"
+    },
+    {
+      "source": "ui-work/core2/apps/frontend/src/editor/node-renderer/mdTable.ts",
+      "sourceSha256": "7eef434b9eae37af19c4b409fef1cb03695b574ccee337d2867dc6585061da63"
+    },
+    {
+      "source": "ui-work/core2/apps/frontend/src/i18n/dict/editor.ts",
+      "sourceSha256": "0a6c81bce8ecab352928605108e9301ec14eaff9d70937ea3d98d285c7a47784"
+    }
+  ],
+  "outputs": [
+    {
+      "path": "obsidian-plugin/vendor/emm-ui/components/left-sidebar/SearchPanel.tsx",
+      "sha256": "eea17a2262971a9b8da352a3d828289c829875db992d670b8a79b79c79e033e2"
+    },
+    {
+      "path": "obsidian-plugin/vendor/emm-ui/editor/node-renderer/searchText.ts",
+      "sha256": "74c6b27491e27892365ef64152a67384970deda38541781263e6b782196de53c"
+    }
+  ],
+  "adaptations": [
+    "Original SearchPanel JSX/styles, badges, matching rules, 50-result cap and traversal retained.",
+    "Web singleton hooks and viewport mutation replaced with per-mount host Context/useSyncExternalStore. Query is private per mount.",
+    "Result click calls host onSelect then optional onJump; does not open note editor or force canvas zoom/ancestor expansion. Hint updated to describe host navigation rather than original 100% zoom promise.",
+    "Keyboard Enter/Space activation added to original clickable div without visual redesign.",
+    "Pure searchCurrentMap export extracted from original useMemo body for testability.",
+    "Original flattenNodeText, pipe/check parsing helpers extracted verbatim with two original Korean dictionary labels. No rich editor/dialog import.",
+    "Global mobileCss side-effect omitted; parent owns scoped CSS."
+  ]
+}

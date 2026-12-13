@@ -1,0 +1,43 @@
+import {MapController} from '../src/controller';
+import {MapRenderer} from '../src/render';
+import {projectNoteTags} from '../src/noteTagConnection';
+import {projectVariables,variableDisplayModel} from '../src/variableConnection';
+import {collectMapNotes} from '../vendor/emm-ui/editor/inspector-panels/mapNotes';
+import {applyChanges,buildModel,type Change,type Model} from '../src/model';
+import {readNodeNotes} from '../src/nodeNotePlans';
+import {readNodeResources} from '../src/nodeResourcePlans';
+let passed=0;
+function check(name:string,ok:boolean){if(!ok)throw Error(name);console.log('PASS '+name);passed++;}
+async function main(){
+ (globalThis as any).window=globalThis;
+ const fixture=['# Root','','```emm','blocks: note','obsidian-variables: [{"name":"cost","type":"number","value":"7"}]','nodes:','  Root > A [&cost]:','    color: teal','    future: opaque  ','    obsidian-resources: {"tags":["UI"],"links":[]}','```','','## A [&cost]','> body [&cost]','','> first','','## B','','- [ ] task',''].join('\r\n');
+ let key='one/shared.md',disk=fixture,writes=0,resets=0,gate:Promise<void>|undefined;
+ const c:any=Object.create(MapController.prototype);
+ Object.assign(c,{model:null,layout:'radial-bidirectional',destroyed:false,busy:false,hist:[],redoStack:[],originalQueue:[],renderer:{resetNoteTags(){resets++;},render(){},focus(){}},host:{lang:'ko',title:()=>'shared',documentKey:()=>key,notice(){},write:async(old:string,next:string,changes:Change[])=>{const path=key;writes++;await gate;if(key!==path||old!==disk)return 'conflict';if(applyChanges(old,changes)!==next)throw Error('bad CAS payload');disk=next;return 'ok';}}});
+ c.setText(disk);const m:Model=c.model,view=projectNoteTags(m,12);
+ check('projection excludes declaration, includes each owner and exact local tags',collectMapNotes(view.map).map(r=>r.block.text).join()==='first,task'&&view.map.branches[0].tags?.join()==='UI');
+ const vs=projectVariables(m,()=>''),display=variableDisplayModel(m,vs);check('variable display separated from raw resource snapshot',display.flat[1].node.text.includes('7')&&view.map.branches[0].text.includes('[&cost]')&&m.flat[1].node.tags?.length!==1);
+ let release!:()=>void;gate=new Promise(r=>release=r);let ack=false;
+ const save=c.commitNoteTag(m,1,{kind:'replace',index:0,note:{type:'paragraph',text:'changed'}}).then((ok:boolean)=>{ack=ok;return ok;});await Promise.resolve();
+ check('no premature success before CAS',!ack&&disk===fixture&&writes===1);check('busy refuses parallel note edit',!await c.commitNoteTag(m,2,{kind:'delete',index:0}));release();check('replacement verified and written, entire rest byte-exact',await save&&disk===fixture.replace('> first','> changed'));gate=undefined;
+ check('reusing old source refused',!await c.commitNoteTag(m,1,{kind:'delete',index:0})&&writes===1);
+ check('checkbox writes single character at correct owner',await c.commitNoteTag(c.model,2,{kind:'check',index:0,checked:true})&&disk.includes('- [x] task')&&readNodeNotes(c.model,1)?.[0].text==='changed');
+ check('existing verified tag planner adds tag only to target',await c.commitNoteTag(c.model,2,{kind:'tag-add',value:'UI'})&&projectNoteTags(c.model,1).map.branches[1].tags?.join()==='UI');
+ const tagged:Model=c.model,prev=disk;check('duplicate tag not a pretend success',!await c.commitNoteTag(tagged,2,{kind:'tag-add',value:'UI'})&&prev===disk);
+ disk+='external';check('write conflict cannot alter live model',!await c.commitNoteTag(tagged,2,{kind:'delete',index:0})&&c.model===tagged&&disk.endsWith('external'));disk=prev;
+ c.model.editable=false;check('readonly fails both write paths',!await c.commitNoteTag(c.model,1,{kind:'delete',index:0})&&!await c.commitNoteTag(c.model,1,{kind:'tag-delete',index:0}));c.model.editable=true;
+ const oldSnapshot=projectVariables(c.model,()=>'');key='two/shared.md';const before=writes;check('changed physical path before reload blocks old note and variable dialog',!await c.commitNoteTag(tagged,1,{kind:'delete',index:0})&&!await c.commitVariableDialog(oldSnapshot,[])&&writes===before);
+ c.setText(disk);check('same basename AND same bytes get fresh model on different file',c.model!==tagged&&c.model.text===tagged.text&&c.model.title===tagged.title&&resets===2);
+ check('old file snapshot refused even after reload',!await c.commitNoteTag(tagged,1,{kind:'tag-delete',index:0})&&!await c.commitVariableDialog(oldSnapshot,[])&&writes===before);
+ key='';check('empty physical key refused',!await c.commitNoteTag(c.model,1,{kind:'delete',index:0})&&!await c.commitVariableDialog(projectVariables(c.model,()=>''),[])&&writes===before);key='two/shared.md';
+ check('HTML not stripped into successful text edit',!await c.commitNoteTag(c.model,1,{kind:'replace',index:0,note:{type:'paragraph',text:'bad',html:'<b>bad</b>'}})&&writes===before);
+ const r:any=Object.create(MapRenderer.prototype),raw=buildModel(fixture,'shared')!;let selected=-1,paint=0,rerenders=0;
+ Object.assign(r,{input:{model:raw,readOnly:false,selected:1},noteTagPanel:{},revision:0,showTags:true,hiddenTags:new Set(),isDark:()=>false,render(){rerenders++;},updateChrome(){},laid:new Map(),ev:{searchSelect:(i:number)=>{selected=i;},writeTag:async(mm:Model,i:number,a:any)=>{if(mm!==raw||a.value!=='UI')throw Error('display model write');paint++;return true;}},root:{},board:null});
+ const ctx=r.noteProps(raw,'tag'),o={nodeId:raw.flat[2].node.id,snapshot:ctx.snapshot};
+ check('visibility toggles never write',await ctx.onShowTags(false)&&r.visibleTags(1).length===0&&await ctx.onTagHidden('UI',true)&&await ctx.onShowTags(true)&&r.visibleTags(1).length===0&&paint===0);
+ check('brush changes UI only',await ctx.onTagPainter('UI')&&paint===0);check('resource navigation bypasses brush',await ctx.onGoToNode(o)&&selected===2&&paint===0);
+ r.canvasPick(2,buildModel(raw.text,'shared'));check('detached canvas click cannot paint a new snapshot',paint===0);r.canvasPick(1,raw);check('already-tagged canvas click does not write',paint===0);r.canvasPick(2,raw);check('real canvas click is the tag write trigger',paint===1);
+ r.resetNoteTags();check('file reset clears brush, visibility and dialog',r.tagPainter===null&&r.hiddenTags.size===0&&r.showTags);check('no model mutation from UI state',readNodeResources(raw,2).ok&&raw.text===fixture&&rerenders>=3);
+ console.log(`noteTagConnectionV03: ${passed} passed`);
+}
+void main().catch(e=>{console.error(e);throw e;});

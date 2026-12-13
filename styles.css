@@ -1,0 +1,448 @@
+/* EasyMindMap — map view (stage 1, read-only) */
+.emm-view {
+  padding: 0 !important;
+  overflow: hidden;
+}
+.emm-map {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  width: 100%;
+  /* 맵 바탕 기본값 — 밝은 테마는 흰색(EMM 앱 기본 바탕과 동일, 2026-12-14 사용자 지정). 어두운 테마는 테마 바탕. */
+  --emm-canvas-bg: #ffffff;
+  background: var(--emm-canvas-bg);
+}
+.theme-dark .emm-map {
+  --emm-canvas-bg: var(--background-primary);
+}
+.emm-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--background-modifier-border);
+  flex: 0 0 auto;
+}
+.emm-btn {
+  min-width: 30px;
+  height: 28px;
+  padding: 0 8px;
+}
+.emm-status {
+  margin-left: auto;
+  font-size: var(--font-ui-smaller);
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.emm-svg {
+  flex: 1 1 auto;
+  width: 100%;
+  min-height: 0;
+  cursor: grab;
+  touch-action: none;
+}
+.emm-svg:active {
+  cursor: grabbing;
+}
+.emm-edge {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0.85;
+}
+.emm-node {
+  cursor: pointer;
+}
+.emm-box-plain {
+  fill: var(--background-primary);
+  stroke-width: 1;
+  stroke-opacity: 0.55;
+}
+.emm-node:hover .emm-box {
+  filter: brightness(0.96);
+  stroke-width: 2.2;
+}
+.emm-text {
+  fill: var(--text-normal);
+  font-family: var(--font-interface);
+  pointer-events: none;
+}
+.emm-text-root {
+  fill: #ffffff;
+}
+/* 다크 테마: 중심 상자를 배경과 구분되게 */
+.theme-dark .emm-node.emm-depth-0 .emm-box-root-auto {
+  fill: #3B4A6B;
+}
+.emm-note-mark {
+  fill: var(--text-muted);
+  cursor: pointer;
+}
+.emm-map:focus {
+  outline: none;
+}
+.emm-sel {
+  fill: none;
+  stroke: var(--interactive-accent, #6D28D9);
+  stroke-width: 2.4;
+  stroke-dasharray: 5 3;
+  pointer-events: none;
+}
+.emm-node.is-drop .emm-box {
+  stroke: var(--interactive-accent, #6D28D9);
+  stroke-width: 3;
+}
+.emm-node.is-dragged {
+  opacity: 0.4;
+}
+.emm-dragging .emm-svg {
+  cursor: copy;
+}
+.emm-toggle {
+  cursor: pointer;
+}
+.emm-toggle circle {
+  fill: var(--background-primary);
+  stroke-width: 1.4;
+}
+.emm-toggle text {
+  fill: var(--text-muted);
+  font-family: var(--font-interface);
+  pointer-events: none;
+}
+.emm-edit {
+  position: absolute;
+  z-index: 20;
+  height: 30px;
+  font-size: 14px;
+  padding: 2px 8px;
+  border: 2px solid var(--interactive-accent, #6D28D9);
+  border-radius: 6px;
+  background: var(--background-primary);
+  color: var(--text-normal);
+}
+.emm-menu {
+  position: absolute;
+  z-index: 30;
+  min-width: 200px;
+  max-width: 320px;
+  padding: 4px;
+  background: var(--background-primary);
+  border: 1px solid var(--background-modifier-border);
+  border-radius: 8px;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.18);
+}
+.emm-menu-item {
+  padding: 5px 10px;
+  border-radius: 5px;
+  cursor: pointer;
+  font-size: var(--font-ui-small, 13px);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.emm-menu-item:hover {
+  background: var(--background-modifier-hover, #f0f0f0);
+}
+.emm-menu-item.is-disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.emm-swatches {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 5px 10px;
+}
+.emm-swatch-label {
+  font-size: var(--font-ui-small, 13px);
+  margin-right: 4px;
+}
+.emm-swatch {
+  width: 16px;
+  height: 16px;
+  min-width: 0;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid rgba(0, 0, 0, 0.15);
+  cursor: pointer;
+}
+.emm-swatch-none {
+  background: var(--background-primary);
+  font-size: 10px;
+  line-height: 14px;
+}
+.emm-note {
+  position: absolute;
+  z-index: 25;
+  width: 320px;
+  max-height: 60%;
+  overflow: auto;
+  background: var(--background-primary);
+  border: 1px solid var(--background-modifier-border);
+  border-radius: 8px;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.18);
+}
+.emm-note-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 10px;
+  font-weight: 600;
+  border-bottom: 1px solid var(--background-modifier-border);
+}
+.emm-note-body {
+  padding: 6px 12px;
+  font-size: var(--font-ui-small, 13px);
+}
+.emm-orphans {
+  color: var(--text-warning, #b45309);
+}
+.emm-embed .emm-map {
+  height: 320px;
+  border: 1px solid var(--background-modifier-border);
+  border-radius: 8px;
+}
+.emm-decl summary {
+  cursor: pointer;
+  color: var(--text-muted);
+  font-size: var(--font-ui-small, 13px);
+}
+
+/* EMM editor chrome integrated */
+/* Import/append this stylesheet after the plugin's existing styles.css. */
+.emm-chrome {
+  --emm-chrome-border: var(--background-modifier-border, #d4d8df);
+  --emm-chrome-surface: var(--background-primary, #fff);
+  --emm-chrome-muted: var(--text-muted, #626b78);
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  color: var(--text-normal, #202733);
+  background: var(--emm-chrome-surface);
+  font-family: var(--font-interface, sans-serif);
+  font-size: var(--font-ui-small, 13px);
+  isolation: isolate;
+}
+.emm-chrome *, .emm-chrome *::before, .emm-chrome *::after { box-sizing: border-box; }
+.emm-chrome [hidden] { display: none !important; }
+.emm-chrome-top, .emm-chrome-bottom {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  flex: 0 0 auto;
+  min-width: 0;
+  max-width: 100%;
+  padding: 5px 7px;
+  background: var(--background-secondary, #f5f6f8);
+}
+.emm-chrome-top { border-bottom: 1px solid var(--emm-chrome-border); max-height: 38%; overflow: auto; }
+.emm-chrome-bottom { border-top: 1px solid var(--emm-chrome-border); max-height: 32%; overflow: auto; }
+.emm-chrome-group, .emm-chrome-info {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 3px 5px;
+  min-width: 0;
+  max-width: 100%;
+}
+.emm-chrome-group-label { color: var(--emm-chrome-muted); font-size: 11px; overflow-wrap: anywhere; }
+.emm-chrome-hint { color: var(--emm-chrome-muted); font-size: 11px; overflow-wrap: anywhere; min-width: 0; }
+.emm-chrome .emm-chrome-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-width: 28px;
+  max-width: 100%;
+  min-height: 28px;
+  height: auto;
+  padding: 4px 6px;
+  margin: 0;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  box-shadow: none;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  line-height: 1.3;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.emm-chrome .emm-chrome-button:hover:not(:disabled) { background: var(--background-modifier-hover, #e7ebf0); }
+.emm-chrome .emm-chrome-button[aria-pressed="true"] {
+  color: var(--interactive-accent, #387cbe);
+  background: var(--background-modifier-active-hover, #e4effb);
+  border-color: var(--interactive-accent, #387cbe);
+}
+.emm-chrome .emm-chrome-button:disabled { opacity: .4; cursor: default; }
+.emm-chrome .emm-chrome-button:focus-visible,
+.emm-chrome :is(input, textarea, select, [tabindex]):focus-visible {
+  outline: 2px solid var(--interactive-accent, #387cbe);
+  outline-offset: -2px;
+}
+.emm-chrome-icon { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto; }
+.emm-chrome-icon svg { width: 16px; height: 16px; }
+.emm-chrome-icon-fallback { font-size: 10px; line-height: 1.1; max-width: 30px; overflow-wrap: anywhere; }
+.emm-chrome-button-label { min-width: 0; overflow-wrap: anywhere; }
+.emm-chrome-stage { display: flex; flex: 1 1 0; min-height: 0; min-width: 0; position: relative; overflow: hidden; }
+.emm-chrome-rail {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  flex: 0 0 39px;
+  width: 39px;
+  padding: 6px 3px;
+  overflow-x: hidden;
+  overflow-y: auto;
+  border-right: 1px solid var(--emm-chrome-border);
+  background: var(--background-secondary, #f5f6f8);
+}
+.emm-chrome-divider { width: 24px; border: 0; border-top: 1px solid var(--emm-chrome-border); margin: 3px 0; }
+.emm-chrome-viewport { position: relative; flex: 1 1 0; min-height: 0; min-width: 0; overflow: hidden; }
+.emm-chrome-canvas { position: absolute; inset: 0; display: flex; min-width: 0; min-height: 0; overflow: hidden; }
+.emm-chrome-canvas > svg { display: block; flex: 1 1 0; width: 100%; height: 100%; min-width: 0; min-height: 0; }
+.emm-chrome-floating {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 5;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 3px;
+  width: max-content;
+  max-width: 100%;
+  max-height: 100%;
+  min-width: 0;
+  padding: 3px;
+  border: 1px solid var(--emm-chrome-border);
+  border-radius: 9px;
+  background: var(--emm-chrome-surface);
+  box-shadow: 0 2px 9px rgb(0 0 0 / 12%);
+  overflow: auto;
+}
+.emm-chrome-handles, .emm-chrome-floating-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; min-width: 0; max-width: 100%; }
+.emm-chrome .emm-chrome-grip { cursor: grab; touch-action: none; user-select: none; }
+.emm-chrome .emm-chrome-grip:active { cursor: grabbing; }
+/* Overlay, not a flex sibling: opening it never changes canvas dimensions. */
+.emm-chrome-panel {
+  position: absolute;
+  inset: 0 auto 0 0;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  width: 310px;
+  max-width: 100%;
+  min-width: 0;
+  overflow: hidden;
+  background: var(--emm-chrome-surface);
+  border-right: 1px solid var(--emm-chrome-border);
+  box-shadow: 3px 0 12px rgb(0 0 0 / 12%);
+}
+.emm-chrome-panel-heading { display: flex; align-items: center; gap: 5px; padding: 8px; border-bottom: 1px solid var(--emm-chrome-border); min-width: 0; }
+.emm-chrome-panel-title { flex: 1 1 0; min-width: 0; margin: 0; font-size: 14px; overflow-wrap: anywhere; }
+.emm-chrome-panel-body { flex: 1 1 0; min-height: 0; min-width: 0; padding: 10px; overflow: auto; overflow-wrap: anywhere; overscroll-behavior: contain; }
+.emm-chrome-panel-body :is(input, textarea, select, button, img, table, pre) { max-width: 100%; min-width: 0; }
+.emm-chrome-info { flex: 1 1 240px; color: var(--emm-chrome-muted); font-size: 11px; }
+.emm-chrome-info > span { min-width: 0; overflow-wrap: anywhere; }
+.emm-chrome-info > span:not(:empty) + span:not(:empty)::before { content: '·'; padding-right: 5px; }
+.emm-chrome-readonly { color: var(--text-warning, #a45c00); }
+.emm-chrome-zoom { min-width: 3.4em; text-align: center; font-variant-numeric: tabular-nums; font-size: 11px; }
+@media (pointer: coarse) {
+  .emm-chrome .emm-chrome-button { min-height: 36px; }
+  .emm-chrome-rail { flex-basis: 43px; width: 43px; }
+}
+
+.emm-chrome-canvas>.emm-svg{display:block;width:100%;height:100%}.emm-chrome-viewport{min-width:0}.emm-chrome[data-view="outline"] .emm-chrome-panel{inset:0;width:100%;max-width:none;max-height:none;border-radius:0}.emm-panel-section{padding:10px 0;border-bottom:1px solid var(--background-modifier-border)}.emm-panel-title{margin:0 0 8px;font-size:14px}.emm-panel-hint{font-size:12px;color:var(--text-muted);line-height:1.6;margin:6px 0}.emm-panel-row{margin:9px 0;justify-content:space-between}.emm-panel-label{font-size:12px;min-width:64px}.emm-panel-select{max-width:180px}.emm-panel-range{max-width:210px}.emm-panel-range input[type=range]{width:105px}.emm-panel-range input[type=number]{width:58px}.emm-panel-btn{margin:3px 3px 3px 0;font-size:12px}.emm-layout-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.emm-layout-card{height:auto;min-height:86px;padding:8px;display:flex;flex-direction:column;gap:6px;align-items:center;font-size:12px;white-space:normal}.emm-layout-card[aria-pressed=true],.emm-layout-card.is-active{border-color:var(--interactive-accent);background:var(--background-modifier-hover)}.emm-layout-preview{width:84px;height:48px}.emm-template-card{border:1px solid var(--background-modifier-border);border-radius:8px;margin:8px 0;padding:10px}.emm-template-card h4{margin:0 0 5px}.emm-template-desc{font-size:12px;color:var(--text-muted)}.emm-outline-row{display:block;width:100%;text-align:left;height:auto;white-space:normal;padding:6px}.emm-outline-row.is-active{color:var(--interactive-accent)}.emm-dialog{position:absolute;inset:0;z-index:120;display:flex;align-items:center;justify-content:center;background:#0007}.emm-dialog-card{width:min(440px,90%);padding:22px;border:1px solid var(--background-modifier-border);border-radius:12px;background:var(--background-primary);box-shadow:0 10px 50px #0005}.emm-dialog-card h3{margin:0 0 15px;font-size:16px}.emm-dialog-input{width:100%;resize:vertical}.emm-dialog-buttons{display:flex;justify-content:flex-end;gap:8px;margin-top:14px}.emm-dialog-error{font-size:12px;color:var(--text-error)}.emm-fullscreen{position:fixed!important;inset:0!important;z-index:100000;width:100vw;height:100vh}.emm-theme-dark{--background-primary:#1e1e24;--background-secondary:#26262e;--background-modifier-border:#41414b;--background-modifier-hover:#34343e;--text-normal:#e8e8ef;--text-muted:#aaaab8;--interactive-normal:#30303b;--interactive-hover:#41414b;color-scheme:dark}.emm-theme-light{--background-primary:#fff;--background-secondary:#f5f5fa;--background-modifier-border:#dadbe6;--background-modifier-hover:#eeeef5;--text-normal:#252535;--text-muted:#707084;--interactive-normal:#f0f0f6;--interactive-hover:#e4e4ee;color-scheme:light}.emm-theme-light .emm-box-root-auto{fill:#334155}.emm-theme-dark .emm-box-root-auto{fill:#3b4a6b}.emm-pan-mode .emm-node{cursor:grab}.emm-kanban{height:100%;width:100%;overflow:auto;padding:65px 26px 24px;box-sizing:border-box}.emm-board-section{min-width:max-content;margin-bottom:28px}.emm-board-columns{display:flex;gap:18px;align-items:flex-start}.emm-board-column{width:260px;background:var(--background-secondary);border:1px solid var(--background-modifier-border);border-radius:10px;padding:10px}.emm-board-heading{position:relative;padding:12px;margin-bottom:10px;font-weight:600;cursor:pointer;border:1px solid transparent;border-radius:7px;white-space:pre-wrap}.emm-board-card{position:relative;background:var(--background-primary);border:1px solid var(--background-modifier-border);border-radius:7px;margin:8px 0;padding:12px;cursor:pointer;white-space:pre-wrap}.emm-board-text{padding-right:20px;overflow-wrap:anywhere}.emm-board-card.is-selected,.emm-board-heading.is-selected{border-color:var(--interactive-accent);box-shadow:0 0 0 2px color-mix(in srgb,var(--interactive-accent) 20%,transparent)}.emm-board-children{margin-left:8px}.emm-board-fold{position:absolute;right:4px;top:5px;width:22px;height:22px;padding:0}.emm-board-note{margin-top:7px;font-size:11px;height:22px}.emm-chrome-btn svg{pointer-events:none}
+
+/* Obsidian overlays its status bar on the view. Keep ordinary-pane controls above it. */
+.emm-view{padding-bottom:28px!important;box-sizing:border-box}.emm-panel-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.emm-panel-grid>.emm-panel-btn{height:auto;min-height:36px;white-space:normal;margin:0}.emm-panel-grid>.is-active{border-color:var(--interactive-accent);background:var(--background-modifier-hover)}.emm-panel-list{list-style:none;margin:0;padding:0}.emm-panel-item{border-bottom:1px solid var(--background-modifier-border);padding:10px 0}.emm-panel-name{font-size:13px}.emm-panel-info{min-width:0}.emm-panel-grid>.emm-layout-card{min-height:90px}
+
+.emm-chrome-bottom .emm-chrome-button svg{width:21px;height:21px}.emm-chrome-zoom{cursor:pointer;border:0;box-shadow:none;min-width:46px;padding:0 5px;background:transparent;font-variant-numeric:tabular-nums}.emm-chrome-button svg{pointer-events:none}
+/* ORIGINAL EMM CHROME V03 */
+/* Host geometry only. Original components own icons, button dimensions/colors,
+   tooltip placement and FloatingToolbarFrame positioning/drag/collapse/pin. */
+.emm-original-chrome{display:flex;flex-direction:column;height:100%;min-width:0;min-height:0;color:var(--emm-chrome-text);background:var(--emm-chrome-canvas);overflow:hidden;container-type:inline-size}
+.emm-original-chrome .emm-chrome-top{display:flex;align-items:center;gap:4px;min-height:44px;padding:4px 8px;background:var(--emm-chrome-surface);border-bottom:1px solid var(--emm-chrome-border);flex-wrap:wrap}
+.emm-original-chrome .emm-chrome-group{display:flex;align-items:center;gap:4px;border:0;padding:0}
+.emm-original-chrome .emm-chrome-spacer{flex:1}
+.emm-original-chrome .emm-chrome-document-title{max-width:30%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;font-weight:600}
+.emm-original-chrome .emm-chrome-stage{display:flex;flex:1;min-height:0;min-width:0;position:relative;overflow:hidden}
+.emm-original-chrome .emm-chrome-rail{display:flex;flex-direction:column;align-items:stretch;flex:0 0 auto;gap:2px;padding:4px;background:var(--emm-chrome-surface);border-right:1px solid var(--emm-chrome-border);overflow-y:auto;width:auto}
+.emm-original-chrome .emm-original-rail-item{display:flex;align-items:center;gap:6px;font-size:12px;padding-right:2px;white-space:nowrap}
+.emm-original-chrome .emm-chrome-viewport{flex:1;position:relative;min-width:0;min-height:0;overflow:hidden}
+.emm-original-chrome .emm-chrome-canvas{position:absolute;inset:0;min-height:0;outline:none}
+.emm-original-chrome .emm-chrome-panel{position:absolute;top:0;bottom:0;left:0;right:auto;width:min(340px,100%);max-width:100%;z-index:6;background:var(--emm-chrome-surface);border-right:1px solid var(--emm-chrome-border);box-shadow:3px 0 12px #0001;display:flex;flex-direction:column;color:var(--emm-chrome-text)}
+.emm-original-chrome .emm-chrome-panel[hidden]{display:none}
+.emm-original-chrome .emm-chrome-panel-heading{display:flex;align-items:center;justify-content:space-between;flex-shrink:0;padding:4px 10px;border-bottom:1px solid var(--emm-chrome-border)}
+.emm-original-chrome .emm-chrome-panel-title{font-size:13px;margin:0;color:inherit}
+.emm-original-chrome .emm-chrome-panel-body{overflow:auto;flex:1;min-height:0;padding:0}
+.emm-original-chrome .emm-chrome-bottom{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:2px 8px;min-height:42px;flex-shrink:0;background:var(--emm-chrome-surfaceAlt);border-top:1px solid var(--emm-chrome-border)}
+.emm-original-chrome .emm-chrome-info{display:flex;gap:8px;flex:1;min-width:0;overflow:hidden;white-space:nowrap;font-size:11px;color:var(--emm-chrome-muted)}
+.emm-original-chrome .emm-chrome-bottom-controls{display:flex;align-items:center;gap:1px;flex-wrap:wrap;justify-content:flex-end;margin-left:auto}
+.emm-original-chrome .emm-chrome-react-root{display:contents}
+.emm-original-chrome button{box-shadow:none;margin:0}
+@container(max-width:480px){.emm-original-chrome .emm-chrome-info{display:none}.emm-original-chrome .emm-chrome-bottom{padding:2px}.emm-original-chrome .emm-chrome-bottom-controls{gap:0}}
+
+/* EMM 64fe3eb search placement, scoped to the Obsidian map pane. */
+.emm-original-chrome .emm-chrome-top{flex-wrap:nowrap;overflow:visible;position:relative;z-index:5}
+.emm-original-chrome .emm-chrome-top .emm-chrome-group{flex-wrap:nowrap;flex-shrink:0}
+.emm-original-chrome .emm-chrome-document-title{flex:0 1 180px;min-width:40px;max-width:24%;text-align:center}
+.emm-map-search{position:relative;flex:1 1 220px;max-width:320px;min-width:100px}
+.emm-map-search.narrow{flex:0 0 auto;min-width:0;max-width:none}
+.emm-map-search-popup button[role="option"]{height:auto;min-height:48px;box-shadow:none;white-space:normal}
+.emm-map-search-popup input{box-shadow:none}
+.emm-map[data-emm-narrow="true"] .emm-chrome-document-title{flex:1 1 60px;max-width:none}
+.emm-map[data-emm-narrow="true"] .emm-chrome-top{gap:3px;padding:4px}
+.emm-map[data-emm-narrow="true"] .emm-chrome-top .emm-chrome-spacer{display:none}
+
+/* Connecting selects a second endpoint; it is not free-position canvas dragging. */
+
+
+/* Keep original EMM icon geometry under Obsidian button defaults. */
+.emm-original-chrome [data-emm-icon-button] > svg {flex-shrink:0;}
+
+/* Match reference64 UnifiedSidebar, independently of host theme sizing. */
+.emm-original-chrome .emm-original-rail-item [data-emm-icon-button] > svg {width:21px!important;height:21px!important;min-width:21px;min-height:21px;flex:0 0 21px;}
+
+/* Reference EMM bottom controls stay in one row, including narrow split panes. */
+.emm-original-chrome .emm-chrome-bottom{flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;min-height:42px;gap:6px;}
+.emm-original-chrome .emm-chrome-bottom-controls{flex-wrap:nowrap;flex:0 0 auto;gap:3px;margin-left:auto;}
+@container(max-width:680px){.emm-original-chrome .emm-chrome-info{display:none;}}
+
+/* Core af867ae minimap, host class namespace only. */
+.emm-minimap-top { position:absolute; top:4px; left:4px; right:4px; height:28px; z-index:2; }
+.emm-minimap-bar { display:flex; align-items:center; gap:2px; height:28px; border-radius:4px; background:#dedede; color:#292929; opacity:0; transition:opacity 120ms ease; cursor:grab; touch-action:none; outline-offset:2px; }
+.emm-minimap-top:hover .emm-minimap-bar, .emm-minimap-top:focus-within .emm-minimap-bar,
+.emm-minimap[data-panel-moving="true"] .emm-minimap-bar, .emm-minimap[data-help-open="true"] .emm-minimap-bar { opacity:1; }
+.emm-minimap[data-panel-moving="true"] .emm-minimap-bar { cursor:grabbing; }
+.emm-minimap[data-pin="right"] .emm-minimap-bar, .emm-minimap[data-pin="left"] .emm-minimap-bar { cursor:default; }
+.emm-minimap-bar button { display:flex; align-items:center; justify-content:center; flex:0 0 24px; width:24px; height:24px; border:0; border-radius:3px; padding:0; background:transparent; color:inherit; cursor:pointer; font-size:15px; line-height:1; }
+.emm-minimap-bar button:hover { background:rgba(0,0,0,.1); }
+.emm-minimap-bar button[aria-pressed="true"] { background:#bcc6d3; color:#172d49; }
+.emm-minimap-bar button:focus-visible, .emm-minimap-bar:focus-visible { outline:2px solid #216ac0; }
+.emm-minimap-title { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; text-align:center; font-size:11px; font-weight:600; pointer-events:none; }
+@media (hover:none), (pointer:coarse) { .emm-minimap-bar { opacity:1; } }
+@media (prefers-reduced-motion:reduce) { .emm-minimap-bar { transition:none; } }
+
+.emm-minimap-bar button{min-width:0;min-height:0;box-shadow:none;}
+
+/* Core f7aad7e resize grip, host button minimum-size overrides. */
+.emm-minimap[data-panel-resizing="true"] .emm-minimap-bar{opacity:1;}
+.emm-minimap-resize{position:absolute;right:0;bottom:0;z-index:3;width:24px;height:24px;min-width:0;min-height:0;box-shadow:none;display:flex;align-items:center;justify-content:center;border:0;border-radius:0 0 7px 0;padding:0;background:linear-gradient(135deg,transparent,rgba(128,128,128,.22));cursor:nwse-resize;touch-action:none;}
+.emm-minimap-resize:hover{background:rgba(128,128,128,.24);}
+.emm-minimap-resize:focus-visible{outline:2px solid #216ac0;outline-offset:-2px;}

@@ -1,0 +1,62 @@
+// Independent SSR / immutable callback contract. No vault, browser or controller.
+import {createElement} from 'react';
+import {renderToStaticMarkup} from 'react-dom/server';
+import {THEMES} from '../vendor/emm-ui/components/design-tokens/theme';
+import {collectMapNotes} from '../vendor/emm-ui/editor/inspector-panels/mapNotes';
+import {collectMapTags,resolveTagColor} from '../vendor/emm-ui/editor/inspector-panels/mapTags';
+import {noteTableFromMd,noteTableToMd,noteTableCells} from '../vendor/emm-ui/editor/inspector-panels/noteTable';
+import {NoteTagPanel,noteDialogRequest,commitPanelTag} from '../src/emm-ui/note-tag-panel';
+import type {NoteTagPanelProps} from '../src/emm-ui/note-tag-types';
+import {buildModel} from '../src/model';
+import {planNodeNote,verifyNodeNotePlan} from '../src/nodeNotePlans';
+import {planNodeResource} from '../src/nodeResourcePlans';
+import {verifyPlan} from '../src/edits';
+let count=0; const check=(s:string,b:boolean)=>{if(!b)throw Error(s);count++;console.log('PASS '+s);};
+declare const require:(name:'fs')=>{readFileSync:(file:string,encoding:'utf8')=>string};
+function sourceText(file:string){return require('fs').readFileSync(file,'utf8');}
+const cannot=async()=>{throw Error('unexpected host call');};
+async function main(){
+ const model=buildModel('# Root\n\n```emm\nmap: ok\n```\n\n## Work\n\n> note\n\n- [ ] task\n','doc')!;
+ const map:NoteTagPanelProps['map']={title:'map',root:{id:'r',colorKey:'root',text:'Root',tags:['UI','AI'],notes:[{type:'code_block',lang:'EMM',text:'secret declaration',id:'x'}]},branches:[{id:'w',text:'Work',colorKey:'l1A',side:'right',tags:['UI','constructor'],collapsed:true,notes:[{id:'n',type:'paragraph',text:'note'},{id:'c',type:'checklist',text:'task',checked:false}],children:[{id:'fold',text:'```mmd\ngraph\n```'}]}],centers:[{root:{id:'r2',text:'second',colorKey:'root',tag:'legacy'},branches:[{id:'img',text:'',colorKey:'l1B',side:'left',images:[{src:'local.png',w:20,h:20,afterLine:0}],notes:[{id:'rich',type:'paragraph',text:'plain',html:'<img onerror="bad">'}]}]}]};
+ let host:NoteTagPanelProps={t:THEMES.light,map,selectedId:'w',snapshot:'doc:1',part:'all',readOnly:false,showTags:false,hiddenTags:['UI'],tagPainter:'AI',onNote:cannot,onTag:cannot,onTagHidden:cannot,onShowTags:cannot,onOpenNoteEditor:cannot,onTagPainter:cannot,onGoToNode:cannot};
+ const rendered=(x:Partial<NoteTagPanelProps>={})=>renderToStaticMarkup(createElement(NoteTagPanel,{...host,...x}));
+ const src=sourceText('src/emm-ui/note-tag-panel.tsx');
+ check('static: offline imports only',!/(?:@pro|useCloudStore|useDocumentStore|\bfetch\s*\(|process\.env|dangerouslySetInnerHTML)/.test(src));
+ check('static: no ambient window, clipboard, timer or portal',!/(?:\bwindow\.|\bdocument\.|\bnavigator\.|\bsetTimeout\(|\bcreatePortal\()/.test(src));
+ check('static: owner-row selection and popup ownerDocument handed to host',src.includes('p.onGoToNode(owner(nodeId))')&&src.includes('panel.current?.ownerDocument'));
+ const full=rendered(); const has=(s:string)=>full.includes(s);
+ check('render all four native add controls',['paragraph','checklist','table','code_block'].every(t=>has('data-testid="note-add-'+t+'"')));
+ check('render all mapped notes in document order, no hidden EMM',full.match(/data-testid="map-note-row"/g)?.length===3 && !has('secret declaration') && has('선택 노드 2'));
+ check('offline render includes no project, API or active HTML',!has('project-start')&&!has('project-assignee')&&!has('<img onerror')&&has('HTML 노트'));
+ check('legacy and auto tags visible even with showTags off',has('legacy')&&has('Mermaid')&&has('Image')&&has('전체 표시가 꺼져'));
+ check('selected controlled brush rendered',full.includes('data-testid="map-tag" aria-pressed="true"'));
+ check('separate panel tabs',!rendered({part:'tag'}).includes('map-notes') && !rendered({part:'note'}).includes('tags-show-toggle'));
+ check('readonly disables note edits and selected tag draft',/data-testid="note-add-paragraph"[^>]*disabled/.test(rendered({readOnly:true})) && /<input[^>]*disabled[^>]*placeholder="태그 입력/.test(rendered({readOnly:true})));
+ check('no selected node keeps map-level rows visible',rendered({selectedId:null}).includes('tag-visibility-list') && /data-testid="note-add-table"[^>]*disabled/.test(rendered({selectedId:null})));
+ check('semantic colors safe for prototype-like tag names',resolveTagColor('constructor',THEMES.dark).bg===resolveTagColor('unknown',THEMES.dark).bg);
+ const rows=collectMapNotes(map);check('visible indices skip declaration',rows.map(r=>r.nodeId+':'+r.index).join()==='w:0,w:1,img:0');
+ const manual=new Map(collectMapTags(map)),all=new Map(collectMapTags(map,{includeAuto:true}));check('deduplicated node counts, folded/second centers and auto-only excluded from brush',manual.get('UI')===2 && manual.get('legacy')===1 && !manual.has('Mermaid') && all.get('Image')===1 && all.get('Mermaid')===1);
+ const md='| A | B |\n|:---|---:|\n| c\\|d | e |';const table=noteTableFromMd(md);check('table alignment and escaped pipe round-trip',noteTableToMd(table)===md && noteTableCells(table)?.rows[0][0]==='c|d');
+ for(const [s,input] of Object.entries({multiblock:'a paragraph\n'+md,ragged:md+'\n|a|',blank:md+'\n\nextra'})){let rejected=false;try{noteTableFromMd(input);}catch{rejected=true;}check('refuse lossy table '+s,rejected);}
+ let refusedTable=false;try{noteTableToMd('keep unrelated text\nA | B\n1 | 2');}catch{refusedTable=true;}check('existing table containing unrelated text cannot open as a different table',refusedTable);
+ const doc={} as Document;let msg='',saves=0, next:'refuse'|'throw'|'success'='refuse';
+ host={...host,onNote:async(o,a)=>{saves++;if(o.nodeId!=='w'||o.snapshot!==host.snapshot)throw Error('target'); if(next==='throw')throw Error('stale');const p=planNodeNote(model,1,a);return next==='success' && !('refuse' in p) && verifyNodeNotePlan(model,p).ok;}};
+ const req=(mode:'add'|'edit'|'preview'='edit')=>noteDialogRequest(()=>host,doc,'w','paragraph',mode==='add'?undefined:0,mode,s=>msg=s);
+ const d=req(),draft={type:'paragraph' as const,text:'updated'},report=()=>msg;
+ check('owner document, snapshot and original block passed',d.ownerDocument===doc&&d.index===0&&d.noteId==='n'&&d.initial.text==='note');
+ check('false leaves same session, error and draft',!await d.save(draft)&&!!report()&&draft.text==='updated');next='throw';check('throw retains error',!await d.save(draft)&&report()==='stale');next='success';check('same draft can retry with actual verified replacement',await d.save(draft)&&!report());
+ check('successful request is single-use',!await d.save(draft)&&saves===3);
+ check('preview cannot write',!await req('preview').save(draft));const stale=req();host={...host,snapshot:'doc:2'};check('changed revision refused before callback',!await stale.save(draft)&&saves===3);
+ const ro=req();host={...host,readOnly:true};check('late readonly refused',!await ro.save(draft)&&saves===3);host={...host,readOnly:false};
+ check('HTML field is not discarded',!await req().save({...draft,html:'<b>x</b>'})&&report().includes('HTML')&&saves===3);
+ const rich=noteDialogRequest(()=>host,doc,'img','paragraph',0,'edit',s=>msg=s);check('existing HTML blocks stay readonly even if caller strips HTML',rich.readOnly&&!await rich.save(draft));
+ check('actual add uses dedicated note verifier',await req('add').save(draft));
+ let tagCalls=0;host={...host,onTag:async(o,a)=>{tagCalls++;const p=planNodeResource(model,1,a);return o.nodeId==='w'&&o.snapshot===host.snapshot&& !('refuse' in p)&&verifyPlan(model,p).ok;}};
+ check('verified tag add',await commitPanelTag(host,'w',{kind:'tag-add',value:'new tag'}));
+ check('duplicate and empty tags rejected before write',!await commitPanelTag(host,'w',{kind:'tag-add',value:'UI'})&&!await commitPanelTag(host,'w',{kind:'tag-add',value:'  '})&&tagCalls===1);
+ check('unsupported/legacy-only removal not fabricated',!await commitPanelTag(host,'r2',{kind:'tag-delete',index:0})&&tagCalls===1);
+ check('mismatched backing Plan rejected instead of fake success',!await commitPanelTag(host,'w',{kind:'tag-move',index:0,to:1}));
+ check('readonly cannot call tag writer',!await commitPanelTag({...host,readOnly:true},'w',{kind:'tag-add',value:'x'})&&tagCalls===2);
+ console.log(`noteTagPanelV03: ${count} passed`);
+}
+void main();

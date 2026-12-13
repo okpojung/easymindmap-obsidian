@@ -1,0 +1,37 @@
+{
+  "compilerOptions": {
+    "target": "ES2020",
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "lib": [
+      "DOM",
+      "DOM.Iterable",
+      "ES2021"
+    ],
+    "strict": true,
+    "skipLibCheck": true,
+    "isolatedModules": true,
+    "baseUrl": ".",
+    "paths": {
+      "@/i18n": [
+        "src/stubs/i18n.ts"
+      ],
+      "@/stores/linkedMapStore": [
+        "src/stubs/linkedMapStore.ts"
+      ],
+      "@/*": [
+        "vendor/frontend/*"
+      ],
+      "@emm/*": [
+        "vendor/emm-parser/*"
+      ]
+    },
+    "jsx": "react-jsx"
+  },
+  "include": [
+    "src",
+    "vendor",
+    "harness",
+    "tests"
+  ]
+}

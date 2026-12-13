@@ -1,0 +1,77 @@
+{
+  "sourceCommit": "64fe3eb586118f38ed927f4e7e42382877e5f302",
+  "scope": "Obsidian host adaptation; no EMM app/server deployment",
+  "sources": [
+    {
+      "referenceFile": "MapSearch.tsx",
+      "sha256": "dc3bda982834de3123a56485a83c90d857654444a93d7a1ecc6cf24c64250224"
+    },
+    {
+      "referenceFile": "SearchResults.tsx",
+      "sha256": "2a13750b138b70b4fdc0a7ffd3fa536d299688fff7fea863e15d08e6a9d7c1e3"
+    },
+    {
+      "referenceFile": "mapSearch.ts",
+      "sha256": "71a87b2dc9e3a3b3634a012d7256338f4ef0337705e90689f0bf3a7d8c92eb2e"
+    },
+    {
+      "referenceFile": "mapSearchStore.ts",
+      "sha256": "5c6d6826dfe27ca0f77d50957ae37c35c786a6fe60165bbc05e584ba2ea75211"
+    },
+    {
+      "referenceFile": "useMapSearch.ts",
+      "sha256": "b95b58d0258029c723f37571f70fb0fc3c278b2c2e061f895260f050d329ea78"
+    }
+  ],
+  "outputs": [
+    {
+      "path": "vendor/emm-ui/components/left-sidebar/SearchResults.tsx",
+      "sha256": "244c588637be71367477c526911d357283ede5907e4f8d3a86cdac595ebbec67"
+    },
+    {
+      "path": "vendor/emm-ui/utils/mapSearch.ts",
+      "sha256": "a651992690115aeb51afc01523334da0187988eaa3e1afc3b38c54ba47220c34"
+    },
+    {
+      "path": "src/emm-chrome/MapSearch.tsx",
+      "sha256": "2f8271ad653ea159311017647598532113d7b37116653b1cef1adea6241a41c2"
+    },
+    {
+      "path": "src/emm-chrome/search-i18n.ts",
+      "sha256": "64fdae7b83127e72fbaa32a4e6f833c70783c6c4590fcc97d572620da04a78d9"
+    },
+    {
+      "path": "src/emm-chrome/Chrome.tsx",
+      "sha256": "0acf7794598b678068085648739ebf8da2e8163121dc98e7a4b507f038e3a10d"
+    },
+    {
+      "path": "src/editorChrome.ts",
+      "sha256": "c6d08f286f9f9b053e1e327a1faa24551594ac2cdaefc1b5b484aa609d86d503"
+    },
+    {
+      "path": "src/render.ts",
+      "sha256": "bc9518b8593646cc606a9b371b94db0289611feb02dbb533bb8d16878a09a738"
+    },
+    {
+      "path": "src/controller.ts",
+      "sha256": "a63227323e46050841672cc5b717561d9422e3fb3878f522475c65eea7706d98"
+    },
+    {
+      "path": "styles.css",
+      "sha256": "e8341989109e7028ee822829e48206bef4fc29115eda2ed7a55c0c432caf33f8"
+    }
+  ],
+  "adaptations": [
+    "Original SearchField/SearchResults UI and collectSearchHits reused. Imports rewritten to isolated host modules; React 18 RefObject typing adjusted without runtime change.",
+    "Desktop field is beside document title. Under 700px pane width, search toggle remains top and theme moves to footer. The old rail search button is removed.",
+    "Per-view local query, selection, scroll and popup state replaces server/global stores; no network or automatic source write.",
+    "Popup portal uses ownerDocument.body, with pane-clamped viewport coordinates to avoid Obsidian contained split-pane fixed-position clipping. Listeners are removed on unmount.",
+    "Search selection bypasses style brush, closes sidebar/popup and synchronously centers the node at 100%. Ancestors may be expanded only in the render projection; source fold metadata is not rewritten.",
+    "Legacy freeform metadata remains in Markdown. UI/renderer expose automatic layouts only."
+  ],
+  "knownLimits": [
+    "Screenshots and UI tests are from isolated Obsidian 1.15.1 desktop profile, not a user vault or Obsidian mobile application.",
+    "Broader save/reopen, physical Korean IME, popout and large-map performance host gates are not claimed complete by these search UI tests.",
+    "User menu/icon approval, formal release and official community registration remain pending."
+  ]
+}

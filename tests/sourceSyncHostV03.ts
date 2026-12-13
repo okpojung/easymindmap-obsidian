@@ -1,0 +1,25 @@
+import Plugin from '../src/main';import {MarkdownView} from 'obsidian';
+let checks=0;function ok(v:unknown,s:string){if(!v)throw Error(s);checks++;}
+const timers=new Map<number,()=>void>(),events=new Map<string,Set<()=>void>>();let serial=0,focus=true,text='# One\n## Two',line=1,scrolls=0,cursors=0,mode='source';
+const win={setTimeout(fn:()=>void){const id=++serial;timers.set(id,fn);return id;},clearTimeout(id:number){timers.delete(id);}};
+const doc:any={body:{},activeElement:{},defaultView:win,addEventListener(k:string,f:()=>void){if(!events.has(k))events.set(k,new Set());events.get(k)!.add(f);},removeEventListener(k:string,f:()=>void){events.get(k)?.delete(f);}};
+const element={ownerDocument:doc,isConnected:true,getClientRects:()=>[{}]},file={path:'a/note.md'};
+const view:any=Object.create(MarkdownView.prototype);Object.assign(view,{file,containerEl:element,getMode:()=>mode,editor:{hasFocus:()=>focus,getValue:()=>text,getCursor:()=>({line,ch:2}),setCursor(p:any){line=p.line;cursors++;},scrollIntoView(){scrolls++;}},previewMode:{applyScroll(){scrolls++;}}});
+const leaf={view};let follows:any[]=[],activated=0;
+const root={ownerDocument:doc,contains:(el:unknown)=>el===root};
+const map:any={leaf:{},filePath:file.path,mapElement:root,followEditorPosition:(...a:unknown[])=>{follows.push(a);return true;}};
+const p:any=Object.create(Plugin.prototype);Object.assign(p,{positionTimers:new Map(),positionDocuments:new Map(),composingDocuments:new Set(),followingMap:0,viewsFor:(path:string)=>path===map.filePath?[map]:[],app:{workspace:{activeLeaf:map.leaf,getLeavesOfType:()=>[leaf],setActiveLeaf(){activated++;}}}});
+const flush=()=>{for(const [id,fn] of [...timers]){timers.delete(id);fn();}};
+p.watchPositionDocument(doc);p.watchPositionDocument(doc);ok(events.get('keyup')?.size===1,'one listener per owner document');
+p.queueEditorPosition(view);p.queueEditorPosition(view);ok(timers.size===1,'debounced cursor notifications');flush();ok(follows.length===1&&follows[0].join('|')===['a/note.md',text,1].join('|'),'same-file live cursor forwarded');
+p.queueEditorPosition(view);view.file={path:'b/note.md'};flush();ok(follows.length===1,'tab/file switched before timer');view.file=file;
+p.queueEditorPosition(view);focus=false;flush();ok(follows.length===1,'map focus prevents deferred editor echo');focus=true;
+for(const f of events.get('compositionstart')??[])f();p.queueEditorPosition(view);ok(!timers.size,'IME composition blocks cursor navigation');for(const f of events.get('compositionend')??[])f();flush();ok(follows.length===2,'IME end resumes once');
+mode='preview';p.queueEditorPosition(view);ok(!timers.size,'hidden editor cursor not used in reading mode');mode='source';
+doc.activeElement=root;focus=false;p.followMapSelection(map,file.path,text,{line:1,ch:3});ok(cursors===1&&scrolls===1&&!activated,'map moves editor without focusing/activating');
+p.followMapSelection(map,file.path,'stale',{line:0,ch:0});ok(cursors===1,'map snapshot mismatch refused');
+p.followMapSelection(map,'b/note.md',text,{line:0,ch:0});ok(cursors===1,'same-basename boundary');
+p.app.workspace.activeLeaf=leaf;doc.activeElement={};p.followMapSelection(map,file.path,text,{line:0,ch:0});ok(cursors===1,'late save cannot move active Markdown cursor');
+p.app.workspace.activeLeaf=map.leaf;doc.activeElement=root;mode='preview';p.followMapSelection(map,file.path,text,{line:0,ch:0});ok(cursors===1&&scrolls===2,'reading pane uses preview scroll without cursor mutation');mode='source';
+focus=true;p.queueEditorPosition(view);ok(timers.size===1,'pending before teardown');p.clearPositionSync();ok(!timers.size&&!p.positionDocuments.size&&[...events.values()].every(s=>!s.size),'window/plugin cleanup removes listeners and timers');
+console.log('sourceSyncHostV03: '+checks+' PASS');

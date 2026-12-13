@@ -1,0 +1,132 @@
+{
+  "sourceRoot": "ui-work/core2/apps/frontend/src",
+  "files": [
+    {
+      "source": "ui-work/core2/apps/frontend/src/editor/inspector-panels/StyleTab.tsx",
+      "destination": "obsidian-plugin/vendor/emm-ui/editor/inspector-panels/StyleTab.tsx",
+      "sha256": "007ea5050dc172d30faa18edacc0ede9e3d5bdf608e1a1c663253c9aa639d734",
+      "adaptedSha256": "4ababb839efeab004a6ed4dbe5184d10afbe22b14e62cfd94740e35b4f00b649"
+    },
+    {
+      "source": "ui-work/core2/apps/frontend/src/editor/inspector-panels/LayoutTab.tsx",
+      "destination": "obsidian-plugin/vendor/emm-ui/editor/inspector-panels/LayoutTab.tsx",
+      "sha256": "d1d9a4bd3d7a403317edd756e631ff971e8997b63c9730cb3aa208e248b62a15",
+      "adaptedSha256": "24dcff8c8e273486e1cb107ceac237f6e741993a44cb0044571f1bf08979e34c"
+    },
+    {
+      "source": "ui-work/core2/apps/frontend/src/editor/inspector-panels/InspectorSection.tsx",
+      "destination": "obsidian-plugin/vendor/emm-ui/editor/inspector-panels/InspectorSection.tsx",
+      "sha256": "d7eac14237b6d7060979927dc0b60d071b45cdade4b865ca45b2c676833a40f7",
+      "adaptedSha256": "ed3cd106b8711ec2806fa124a284e6303cea6293c6bd62f076ddf06792bf789f"
+    },
+    {
+      "source": "ui-work/core2/apps/frontend/src/editor/inspector-panels/colorUtils.ts",
+      "destination": "obsidian-plugin/vendor/emm-ui/editor/inspector-panels/colorUtils.ts",
+      "sha256": "d99d40e49a47ec057bc073593e9abc276086b52fb2bd6c067657db0fa3ab3083",
+      "adaptedSha256": "b88039029e306071ece303dd362be70a9be123e77478c2b7a90636cfb8535a4e"
+    },
+    {
+      "source": "ui-work/core2/apps/frontend/src/components/left-sidebar/MapSettingsPanel.tsx",
+      "destination": "obsidian-plugin/vendor/emm-ui/components/left-sidebar/MapSettingsPanel.tsx",
+      "sha256": "3b5dc46a3d4fce7b3e14bd7333374543fb9e39ea3fa0b8bf244d2e74bb11fbe7",
+      "adaptedSha256": "3afe79cfca01a589f0e1f5eef1906fb54321ee770bc748e85c4347d19e787601"
+    },
+    {
+      "source": "ui-work/core2/apps/frontend/src/components/left-sidebar/TemplatePanel.tsx",
+      "destination": "obsidian-plugin/vendor/emm-ui/components/left-sidebar/TemplatePanel.tsx",
+      "sha256": "9f73e21079e27379fe076f748700fbed4fc1dc9fc2d1453d22f53928950cf7f5",
+      "adaptedSha256": "f240625afa082b1a77f7284bbb12ab2ee1938a45b6e482faeeac0761b9563f36"
+    },
+    {
+      "source": "ui-work/core2/apps/frontend/src/components/icons/index.tsx",
+      "destination": "obsidian-plugin/vendor/emm-ui/components/icons/index.tsx",
+      "sha256": "e4575dba2fe876f7beaaa18c6098ee74e4ec1bab2a19677372c59a6f91f410ab",
+      "adaptedSha256": "67f8bd8701afb00b2a944f516e9dfd74f76f38f4c5de2976ca51dea19e2e75b3"
+    },
+    {
+      "source": "ui-work/core2/apps/frontend/src/components/icons/LayoutGlyph.tsx",
+      "destination": "obsidian-plugin/vendor/emm-ui/components/icons/LayoutGlyph.tsx",
+      "sha256": "7df1dd50c845a6be125ca13caceb2410a5bd8007c011ea709c2ea7473bb0ea45",
+      "adaptedSha256": "7df1dd50c845a6be125ca13caceb2410a5bd8007c011ea709c2ea7473bb0ea45"
+    },
+    {
+      "source": "ui-work/core2/apps/frontend/src/components/design-tokens/theme.ts",
+      "destination": "obsidian-plugin/vendor/emm-ui/components/design-tokens/theme.ts",
+      "sha256": "f0fd9a4354871c2d7b7ac30b3e09a50d6a3fc61420c328973745f7525f7228fa",
+      "adaptedSha256": "f0fd9a4354871c2d7b7ac30b3e09a50d6a3fc61420c328973745f7525f7228fa"
+    },
+    {
+      "source": "ui-work/core2/apps/frontend/src/hooks/useViewport.ts",
+      "destination": "obsidian-plugin/vendor/emm-ui/hooks/useViewport.ts",
+      "sha256": "4ae3b97d6d7c77bacaa39c481121e714fdc48921c2d2087fce04349a47c0e141",
+      "adaptedSha256": "4ae3b97d6d7c77bacaa39c481121e714fdc48921c2d2087fce04349a47c0e141"
+    },
+    {
+      "source": "ui-work/core2/apps/frontend/src/layout/normalizeLayoutType.ts",
+      "destination": "obsidian-plugin/vendor/emm-ui/layout/normalizeLayoutType.ts",
+      "sha256": "a251a65d05c56fa3bdbb6f51720d5d5d5a04eb7d2f347720360f7f959a28cacd",
+      "adaptedSha256": "14346c6c6f23936047990b165962683588548a18bead9e407f93af038f5d8ef6"
+    },
+    {
+      "source": "ui-work/core2/apps/frontend/src/utils/libraryTemplates.ts",
+      "destination": "obsidian-plugin/vendor/emm-ui/utils/libraryTemplates.ts",
+      "sha256": "4ebfe6a9cae41ce0c577b54f97f2dc70925fa5c636bb8631cc5412c9920874d1",
+      "adaptedSha256": "cc9495307e24db8ebb182b39a4bd875cb432a0271264b4d509389dc94e19fbdd"
+    },
+    {
+      "source": "ui-work/core2/apps/frontend/src/i18n/rich.tsx",
+      "destination": "obsidian-plugin/vendor/emm-ui/i18n/rich.tsx",
+      "sha256": "e0a0672d2349f0c0c498f3f9c932d80ad1f2a51aeec475fdcfdf301a02ebfc68",
+      "adaptedSha256": "e0a0672d2349f0c0c498f3f9c932d80ad1f2a51aeec475fdcfdf301a02ebfc68"
+    },
+    {
+      "source": "ui-work/core2/apps/frontend/src/i18n/dict/common.ts",
+      "destination": "obsidian-plugin/vendor/emm-ui/i18n/dict/common.ts",
+      "sha256": "a4ee1f5f7ee06eb3749477a2b148554fb3f6fbb9bbd73d872599a62bfc066857",
+      "adaptedSha256": "b5e1fcab5b6edb0f45e5e44f202d504b74a7cbd796f17fca202973b56ed09125"
+    },
+    {
+      "source": "ui-work/core2/apps/frontend/src/i18n/dict/inspector.ts",
+      "destination": "obsidian-plugin/vendor/emm-ui/i18n/dict/inspector.ts",
+      "sha256": "70902f201cec46fe31044ef9949a9c435c925a1494eefca0aa20a7160aae3339",
+      "adaptedSha256": "f3cd544f719c306404f51b6c268510ac6ed44067a74a6bb7250286511be12bc1"
+    },
+    {
+      "source": "ui-work/core2/apps/frontend/src/i18n/dict/panel.ts",
+      "destination": "obsidian-plugin/vendor/emm-ui/i18n/dict/panel.ts",
+      "sha256": "846532da2b5e9217f747c5e1ff251fcf95f99f6c728df505e2d75bd4872ebd15",
+      "adaptedSha256": "7974a324b13a83e1963f131b5f5146a7af6a995b391257b133c588f8821399d8"
+    },
+    {
+      "source": "ui-work/core2/packages/emm-parser/src/model.ts",
+      "destination": "obsidian-plugin/vendor/emm-ui/model.ts",
+      "sha256": "cd44b0bc917bd1b4c389123bae54f82c69bd42f67df73839c841eeb5b26d67bd",
+      "adaptedSha256": "cd44b0bc917bd1b4c389123bae54f82c69bd42f67df73839c841eeb5b26d67bd"
+    },
+    {
+      "source": "ui-work/core2/apps/frontend/src/assets/brand-logo.svg",
+      "destination": "obsidian-plugin/vendor/emm-ui/components/icons/index.tsx",
+      "adaptation": "Original SVG data URI embedded without geometry changes",
+      "sha256": "6b1c3b1e135c1dd0a328bfe65b69dfbf4257496300e30217c449f7c86b0dad2a"
+    },
+    {
+      "source": "ui-work/core2/apps/frontend/src/editor/node-renderer/sizeNodeForText.ts",
+      "destination": "obsidian-plugin/vendor/emm-ui/fontDefaults.ts",
+      "adaptation": "Extracted LEVEL_FONT_DEFAULT_SIZES constant only",
+      "sha256": "f1cfc11f7281769f88833c142a5ee57b82cc28984a9b63c735112f9efea02052"
+    }
+  ],
+  "hostPolicy": [
+    "Imports rewritten only to isolated vendored dependencies and per-mount host store. No web documentStore or server imports.",
+    "StyleTab connector-only branch removed: host provides node selection only. Node style controls unchanged.",
+    "MapSettingsPanel autosave and noteFont sections only removed.",
+    "TemplatePanel original cards/forms retained; register/apply/remove routed to host callbacks; localStorage/effects removed; one content-preservation hint replaces web account/migration help.",
+    "InspectorSection color picker original visuals/calculations retained; history pause and recent colors are per-mount Context adapters.",
+    "mobileCss side-effect import excluded: parent owns scoped host styles.",
+    "Original icon SVG geometry retained; brand SVG inlined as data URI.",
+    "Korean dictionary entries extracted verbatim, minimal interpolation adapter.",
+    "Original canonical model copied from corresponding core2 parser package; no changes to shared vendor model.",
+    "libraryTemplates resets its synchronous ID counter for deterministic per-call catalogs. TemplatePanel unused web notices/hooks removed.",
+    "2026-11-18 host policy: freeform selector and coordinate movement are omitted; existing persisted freeform metadata is preserved."
+  ]
+}

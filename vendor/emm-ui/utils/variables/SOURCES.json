@@ -1,0 +1,32 @@
+[
+  {
+    "name": "excelFormat.ts",
+    "url": "https://raw.githubusercontent.com/okpojung/easymindmap/64fe3eb586118f38ed927f4e7e42382877e5f302/apps/frontend/src/utils/variables/excelFormat.ts",
+    "gitBlobSha": "a567c8357b60ba5a322cfa8c809fd1d8ff3539cc"
+  },
+  {
+    "name": "formula.ts",
+    "url": "https://raw.githubusercontent.com/okpojung/easymindmap/64fe3eb586118f38ed927f4e7e42382877e5f302/apps/frontend/src/utils/variables/formula.ts",
+    "gitBlobSha": "ea7e4271a3bd133d08606ea836c24d04147c96c5"
+  },
+  {
+    "name": "mapVariables.ts",
+    "url": "https://raw.githubusercontent.com/okpojung/easymindmap/64fe3eb586118f38ed927f4e7e42382877e5f302/apps/frontend/src/utils/variables/mapVariables.ts",
+    "gitBlobSha": "81b272d8a1436d690af2a0267e2817e9e3d87d4f"
+  },
+  {
+    "name": "varSyntax.ts",
+    "url": "https://raw.githubusercontent.com/okpojung/easymindmap/64fe3eb586118f38ed927f4e7e42382877e5f302/apps/frontend/src/utils/variables/varSyntax.ts",
+    "gitBlobSha": "fca68f1e13f89118e83a44f5d2331b3e7016b82d"
+  },
+  {
+    "name": "varUi.ts",
+    "url": "https://raw.githubusercontent.com/okpojung/easymindmap/64fe3eb586118f38ed927f4e7e42382877e5f302/apps/frontend/src/utils/variables/varUi.ts",
+    "gitBlobSha": "f589fd42b03c1760a96e020419a4ba213035fd8f"
+  },
+  {
+    "name": "variables.test.ts",
+    "url": "https://raw.githubusercontent.com/okpojung/easymindmap/64fe3eb586118f38ed927f4e7e42382877e5f302/apps/frontend/src/utils/variables/variables.test.ts",
+    "gitBlobSha": "e4d5cb91b512ee585c6a9ff9185e9bc057874018"
+  }
+]

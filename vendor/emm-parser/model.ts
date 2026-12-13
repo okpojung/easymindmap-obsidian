@@ -1,0 +1,383 @@
+// EMM 데이터 모델 — EasyMindMap Markdown(EMM)의 맵 JSON 모델.
+//
+// 이 파일이 맵 데이터 타입의 단일 원본이다. 앱(apps/frontend)은
+// `@/types/mindmap`·`@/editor/__samples__/types`에서 이 타입들을
+// 재수출해 소비한다 (docs/04-extensions/emm-spec.md §데이터 모델).
+//
+// 주의: 브라우저/앱 의존이 전혀 없어야 한다 — 이 패키지는 Node.js·CLI·
+// 서버·제3자 도구에서 그대로 쓰인다.
+
+export type TextAlign = 'left' | 'center' | 'right';
+
+export type LayoutType =
+  // MVP canonical layout names
+  | 'tree'
+  | 'radial'
+  | 'both-radial'
+  | 'hierarchy'
+  | 'progress-tree'
+  | 'free'
+  // Legacy/demo layout names currently used by existing UI/layout code
+  | 'radial-bidirectional'
+  | 'radial-right'
+  | 'radial-left'
+  | 'tree-up'
+  | 'tree-down'
+  | 'tree-right'
+  | 'tree-left'
+  | 'hierarchy-right'
+  | 'hierarchy-left'
+  | 'process-tree-right'
+  | 'process-tree-left'
+  | 'process-tree-right-a'
+  | 'process-tree-right-b'
+  | 'freeform'
+  | 'kanban'
+  | 'timeline'
+  // 시간배치(중앙노드) — 시간축이 중심 주제를 **관통**한다. 주제들이
+  // 순서대로 축을 따라 늘어서되 중심 주제 왼쪽/오른쪽으로 나뉜다
+  // (2026-08-07 요청). 'timeline' 은 중심이 축의 **왼쪽 끝**이다.
+  | 'timeline-center';
+
+export type EdgeType = 'tree-line' | 'curve-line';
+
+export type NodeColorKey =
+  | 'root'
+  | 'l1A'
+  | 'l1B'
+  | 'l1C'
+  | 'l1D'
+  | 'l1E'
+  | 'l2';
+
+// --- Node style (spec NODE_STYLE / NS-01..NS-05) ---------------------------
+export type ShapeType =
+  /**
+   * 도형 없음 — 테두리·채움 없이 **글자만** 놓는다 (2026-08-08 사용자 요청:
+   * "노드에 도형 없이 텍스트만 입력하는 경우도 있다").
+   * 노드는 그대로 있으므로 선택·연결선·＋버튼·접기는 전부 동작한다.
+   */
+  | 'none'
+  | 'rounded'
+  | 'rectangle'
+  | 'pill'
+  | 'ellipse'
+  | 'diamond'
+  | 'hexagon'
+  | 'parallelogram'
+  | 'arrow-left'   // ◀ 왼쪽 화살표
+  | 'arrow-right'  // ▶ 오른쪽 화살표
+  | 'cylinder'     // ⛁ 원통 (데이터베이스)
+  | 'offpage'      // ⬟ 페이지 연결자 (아래로 뾰족한 오각형, 2026-10-23)
+  | 'document'     // 문서 (아래가 물결)
+  | 'pentagon'     // ⬠ 정오각형
+  | 'stored-data'  // 저장 데이터 (왼쪽 볼록·오른쪽 오목, 2026-10-23)
+  | 'tape'         // 종이 테이프 (위아래 물결)
+  | 'drum'         // 가로 원통
+  | 'house'        // 집 모양 (위로 뾰족한 오각형)
+  | 'card'         // 카드 (왼쪽 위 모서리를 자른 사각형)
+  | 'star';        // ★ 별
+
+export type NodeFontWeight = 'normal' | 'bold';
+export type NodeFontStyle = 'normal' | 'italic';
+export type NodeBorderStyle = 'solid' | 'dashed' | 'dotted' | 'double';
+
+export type NodePadding = 'tight' | 'wide';
+// v0.3: padding/shape types from core2 model.ts; per-node family is a host extension.
+export interface NodeStyle {
+  fontFamily?: string;
+  padding?: NodePadding;
+  fillColor?: string;
+  borderColor?: string;
+  textColor?: string;
+  fontSize?: number;
+  fontWeight?: NodeFontWeight;
+  fontStyle?: NodeFontStyle;
+  strike?: boolean; // 취소선 (텍스트 강조)
+  underline?: boolean; // 밑줄 (텍스트 강조, 2026-07)
+  highlight?: boolean; // 형광펜 하이라이트 (텍스트 강조)
+  borderWidth?: number;
+  borderStyle?: NodeBorderStyle;
+  shapeType?: ShapeType;
+}
+
+// --- Node content (links / notes / attachments) ----------------------------
+export interface NodeLink {
+  id: string;
+  url: string;
+  label?: string;
+}
+
+// 문단 / 코드 / 표 / 체크리스트. ('warning'·'tip'은 v1.1에서 폐기 —
+// 기존 데이터는 뷰어·에디터에서 문단으로 렌더링해 하위호환 유지)
+export type NoteBlockType =
+  | 'paragraph'
+  | 'code_block'
+  | 'table'
+  | 'checklist';
+
+export interface NoteBlock {
+  id: string;
+  type: NoteBlockType;
+  text: string;
+  checked?: boolean; // checklist items only
+  lang?: string; // code_block only — 표시용 언어 라벨 (Shell, PHP, Node …)
+  // paragraph only — 웹 기사 등을 서식·이미지째 붙여넣은 리치 콘텐츠.
+  // sanitize를 통과한 안전한 HTML만 저장되며, text에는 같은 내용의
+  // 일반 텍스트를 함께 보관한다 (검색·하위호환용).
+  html?: string;
+}
+
+export type AttachmentKind = 'file' | 'audio' | 'video';
+
+// 노드에 붙여넣은 사진 (클립보드 이미지 = data URL, 웹 이미지 = http URL).
+// w/h는 원본 픽셀 크기 — 노드 안에서 노드 폭에 맞춰 축소 표시된다.
+export interface NodeImage {
+  src: string;
+  w: number;
+  h: number;
+}
+
+// 노드 텍스트 "중간"에 끼워 넣는 사진 (기사 붙여넣기 등) — afterLine은
+// 노드 텍스트의 논리 줄(\n 기준) 몇 개 뒤에 놓이는지. 0 = 텍스트 맨 앞,
+// 줄 수 이상 = 텍스트 맨 뒤. images가 있으면 image(레거시 단일, 항상
+// 마지막)보다 우선 표시된다.
+export interface NodeInlineImage extends NodeImage {
+  afterLine: number;
+}
+
+export interface NodeAttachment {
+  id: string;
+  name: string;
+  url?: string;
+  kind: AttachmentKind;
+  /**
+   * 원본 바이트 크기 (2026-08-07).
+   *
+   * **서버 저장소에 올린 첨부는 URL 만으로 크기를 알 수 없다.** 그래서
+   * 붙일 때 파일 크기를 함께 적어 둔다 — 하단 상태바가 "이 맵의 첨부
+   * 용량"을 셀 수 있게 하려는 것이다(내장 첨부는 data URL 길이로
+   * 환산되므로 이 값이 없어도 된다).
+   *
+   * 이 필드가 생기기 전에 붙은 첨부에는 없다(`undefined`) — 세는 쪽이
+   * "일부는 셀 수 없다"고 정직하게 말해야 한다.
+   */
+  size?: number;
+}
+
+export interface MindNode {
+  id: string;
+  text: string;
+
+  textAlign?: TextAlign;
+  layoutType?: LayoutType;
+  // layoutType과 함께 기록되는 연결선 종류 (resolveEdgeType 결과)
+  edgeType?: EdgeType;
+
+  colorKey?: NodeColorKey;
+  side?: 'left' | 'right' | 'center';
+
+  icon?: string;
+  iconSide?: 'left' | 'right';
+
+  tag?: string;
+  tags?: string[];
+
+  note?: boolean;
+  locked?: boolean;
+
+  /**
+   * MD 에서 **리스트 항목**(`- 항목`)으로 읽은 노드 (2026-09-15). 내보낼 때
+   * 견출(`###`)이 아니라 다시 `-` 리스트로 쓴다 — 왕복에서 문서의 꼴이
+   * 바뀌지 않게. 이 노드의 하위는 표시가 없어도 전부 리스트로 나간다
+   * (리스트 항목 아래에 견출을 둘 수 없다). 없으면 견출.
+   */
+  mdForm?: 'list';
+
+  // Editor-core node metadata
+  collapsed?: boolean;
+  style?: NodeStyle;
+  links?: NodeLink[];
+  notes?: NoteBlock[];
+  attachments?: NodeAttachment[];
+  // 노드 안에 표시되는 붙여넣은 사진 (텍스트 아래)
+  image?: NodeImage;
+  // 노드 텍스트 중간에 원문 위치대로 끼워 넣은 사진들 (기사 붙여넣기)
+  images?: NodeInlineImage[];
+  // 노드 우하단 핸들로 수동 조절한 박스 크기 (없으면 자동 크기)
+  sizeW?: number;
+  sizeH?: number;
+
+  // Layout-internal: original child count, kept on the pruned node so the
+  // canvas can show a collapse/expand toggle even when children are hidden.
+  _childCount?: number;
+
+  /**
+   * **연결 맵** (2026-10-14) — 이 노드가 가리키는 다른 단독맵의 id. 저장된 문서에서
+   * 연결 노드는 이름만 가지고 하위가 없다. 앱이 열 때 그 맵의 내용(중심주제 =
+   * 이 노드의 내용, 가지 = 이 노드의 하위)을 붙여 보이고, 저장할 때 다시 떼어
+   * 그 맵에 저장한다. md 에는 담지 않는다 — 내보내기는 붙인 내용을 그대로 쓴다.
+   */
+  linkMapId?: string;
+
+  children?: MindNode[];
+}
+
+export interface SampleLeaf extends MindNode {}
+
+export interface SampleBranch extends MindNode {
+  colorKey: NodeColorKey;
+  side: 'left' | 'right';
+  icon?: string;
+  children?: MindNode[];
+}
+
+export interface SampleRoot {
+  /**
+   * 첫 중심주제는 언제나 `'root'` 다. **두 번째 이후의 중심주제**
+   * (`SampleMap.centers`)는 다른 노드처럼 고유 id 를 가진다 — 한 맵 안에서
+   * 노드 id 는 중심을 가리지 않고 유일하다 (2026-09-15).
+   */
+  id: string;
+  text: string;
+  colorKey: 'root';
+  side?: 'center';
+
+  textAlign?: TextAlign;
+  layoutType?: LayoutType;
+
+  // Root may carry the same content metadata as any node (it can't be moved,
+  // deleted or collapsed, but it can have style / tags / notes / links).
+  icon?: string;
+  iconSide?: 'left' | 'right';
+  tag?: string;
+  tags?: string[];
+  note?: boolean;
+  style?: NodeStyle;
+  links?: NodeLink[];
+  notes?: NoteBlock[];
+  attachments?: NodeAttachment[];
+  image?: NodeImage;
+  images?: NodeInlineImage[];
+  sizeW?: number;
+  sizeH?: number;
+  _childCount?: number;
+  /** 연결 맵 — 둘째 이후 중심주제만 (첫 중심은 맵 자신이라 연결이 될 수 없다). MindNode.linkMapId 참조 */
+  linkMapId?: string;
+}
+
+// --- 맵 전체 설정 (좌측 상단 '맵 설정' 메뉴) --------------------------------
+// 레벨(깊이)별 기본 폰트 — index 0=Root, 1=Level1 … 4=Level4+.
+// size를 비우면 기본값(18/14/13…), family를 비우면 시스템 기본 글꼴.
+export interface LevelFontSetting {
+  size?: number;
+  family?: string; // CSS font-family 문자열
+  align?: TextAlign; // 레벨 기본 텍스트 맞춤 (노드별 설정이 우선)
+}
+
+export interface MapSettings {
+  /** Obsidian bounded host mode (not a core2 model field). */
+  canvasMode?: 'mindmap';
+  levelFonts?: LevelFontSetting[];
+  // 레벨별 레이아웃 — index 1=Level1 … 4=Level4+ (0=Root는 맵 전체
+  // 레이아웃이므로 레이아웃 탭에서 관리). 값을 지정하면 해당 레벨의
+  // 모든 노드에 서브트리 레이아웃을 일괄 적용하고, null/미지정이면
+  // 상위 레이아웃을 따른다.
+  levelLayouts?: (LayoutType | null | undefined)[];
+  // 레벨별 기본 도형 — index 0=1레벨(중심) … 4=5레벨+ (노드별 설정이 우선)
+  levelShapes?: (ShapeType | null | undefined)[];
+  // 노트(문단·코드·표·체크) 글꼴·크기 — 노트 뷰어 팝업·노트 편집창에
+  // 적용 (기본 크기 13pt)
+  noteFont?: { size?: number; family?: string };
+}
+
+/**
+ * **중심주제 하나** — 표준 트리의 뿌리(이름도 글자도 없는 보이지 않는
+ * 노드, emm-spec §3.1 L-4)의 **자식 하나**와 그 아래 가지들 (2026-09-15,
+ * mmd 표준 세션 결정 "여러 중심주제").
+ *
+ * 문서에 `# 제목` 이 둘이면 뿌리 아래 형제가 둘인 트리다. 뿌리는 그리지
+ * 않고 뿌리의 자식을 **각각 중심주제**로 그린다 — 화면은 ThinkWise 의
+ * 플로팅 노드처럼 중심이 여럿인 한 장의 맵이다.
+ *
+ * `SampleMap.root`/`branches` 가 **첫 번째** 중심이고 (예전 데이터와
+ * 그대로 호환), 두 번째 이후가 `SampleMap.centers` 에 온다.
+ */
+export interface SampleCenter {
+  root: SampleRoot;
+  branches: SampleBranch[];
+  /**
+   * 첫 중심의 루트를 원점으로 한 **상대 위치** (px). 앱이 사용자가 끌어
+   * 옮긴 자리를 저장한다 — md 에는 좌표가 없으므로(순서만 있다) 이 값은
+   * 앱 저장본·HTML 내보내기에만 남는다. 없으면 자동 배치(앞 중심의 오른쪽).
+   */
+  pos?: { dx: number; dy: number };
+}
+
+// --- 연결선 (2026-09-22) — 트리 밖에서 노드와 노드를 잇는 선 ------------------
+// 부모·자식 연결선(엣지)과 다르다. 아무 두 노드나 잇고, 모양·굵기·색·점선·
+// 화살표를 따로 가지며, 선 가운데에 글(도형 있음/없음)이나 곁가지 상자를 단다.
+export type ConnectorShape = 'elbow' | 'rounded'; // 각진 선 · 모서리 둥근 선
+export type ConnectorDash = 'solid' | 'dashed' | 'dotted';
+export type ConnectorArrows = 'none' | 'end' | 'start' | 'both';
+/** 라벨 자리 — 선 가운데 / 선 위 / 선 아래 / 곁가지(짧은 줄기로 매단 상자) */
+export type ConnectorLabelPlace = 'center' | 'above' | 'below' | 'branch';
+export type ConnectorLabelShape = 'none' | 'rounded' | 'rectangle' | 'pill' | 'ellipse';
+/** 선이 노드에 닿는 면 (2026-09-23) — auto 는 상대 노드 쪽을 보고 고른다 */
+export type ConnectorSide = 'auto' | 'top' | 'bottom' | 'left' | 'right';
+
+export interface ConnectorLabel {
+  text: string;
+  place?: ConnectorLabelPlace; // 기본 center
+  shape?: ConnectorLabelShape; // 기본 rounded
+}
+
+export interface Connector {
+  id: string;
+  from: string; // 노드 id
+  to: string; // 노드 id
+  shape?: ConnectorShape; // 기본 rounded
+  width?: number; // 기본 1.6
+  color?: string; // 기본 = 테마 강조색
+  dash?: ConnectorDash; // 기본 solid
+  arrows?: ConnectorArrows; // 기본 end
+  fromSide?: ConnectorSide; // 시작 노드의 어느 면에서 나가나 (기본 auto)
+  toSide?: ConnectorSide; // 끝 노드의 어느 면에 닿나 (기본 auto)
+  /** 가운데 줄기를 옆으로 민 거리(px, 2026-09-29) — 세로 줄기면 x, 가로 줄기면 y. 트리 연결선과 겹칠 때 끌어서 옮긴다 */
+  offset?: number;
+  label?: ConnectorLabel;
+}
+
+export interface SampleMap {
+  title: string;
+  root: SampleRoot;
+  branches: SampleBranch[];
+  settings?: MapSettings;
+  /** 노드와 노드를 잇는 연결선들 (2026-09-22). 없으면 없다. */
+  connectors?: Connector[];
+  /**
+   * **두 번째 이후의 중심주제** (없거나 빈 배열이면 예전과 같은 중심 하나).
+   * 순서는 문서의 `#` 순서다 — 화면에서 옮겨도 이 순서는 바뀌지 않는다
+   * (표준은 형제 순서를 지키라 한다). 전체 순회는 `mapCenters()` 로.
+   */
+  centers?: SampleCenter[];
+}
+
+/** 첫 중심(root/branches)을 포함한 **모든 중심주제**를 문서 순서대로. */
+export function mapCenters(map: SampleMap): SampleCenter[] {
+  return [
+    { root: map.root, branches: map.branches },
+    ...(map.centers ?? []),
+  ];
+}
+
+// --- EMM 별칭 (패키지 공개 API 이름) ---------------------------------------
+export type EmmMap = SampleMap;
+export type EmmNode = MindNode;
+
+// 에디터 간격 배율 (메타데이터의 editor.spacing — 앱의 LayoutSpacing과
+// 구조 동일)
+export interface EditorSpacing {
+  x: number; // 가로 간격 배율 (1 = 기본)
+  y: number; // 세로 간격 배율
+}

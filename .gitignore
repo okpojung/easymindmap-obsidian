@@ -1,0 +1,7 @@
+node_modules/
+tools/
+main.js
+tests/.*.cjs
+harness/harness.js
+tsconfig.check.json
+NEXT_SESSION_PROMPT.md

@@ -1,0 +1,78 @@
+// strings.ts — 맵 화면 문구 (한국어 / 영어). 'obsidian' 을 import 하지 않는다.
+
+const KO = {
+  newItem: '새 항목',
+  rename: '이름 바꾸기',
+  addChild: '하위 추가',
+  addSibling: '같은 줄 추가',
+  remove: '삭제',
+  collapse: '접기',
+  expand: '펼치기',
+  color: '색',
+  noColor: '색 없음',
+  showNote: '노트 보기',
+  showInText: '글에서 보기',
+  moveUp: '위로',
+  moveDown: '아래로',
+  orphans: '끊긴 스타일 {n}개',
+  attachOrphan: '선택한 노드에 붙이기: {k}',
+  dropOrphan: '지우기: {k}',
+  selectFirst: '먼저 노드를 하나 고르세요.',
+  readonly: '보기 전용',
+  nodes: '노드 {n}개',
+  noMap: '이 노트에는 제목(#)이나 목록(-)이 없어 맵을 만들 수 없습니다.',
+  refuse_root: '중심주제에는 이 작업을 할 수 없습니다.',
+  refuse_readonly: '이 노트 모양은 아직 맵에서 고칠 수 없습니다 (보기 전용).',
+  refuse_kind: '이 노드 모양에서는 이 작업을 할 수 없습니다.',
+  refuse_depth: '제목 단계(######)를 넘습니다.',
+  refuse_cycle: '자기 하위로는 옮길 수 없습니다.',
+  refuse_indent: '들여쓰기가 맞지 않아 옮기면 글 뜻이 바뀝니다.',
+  refuse_verify: '고친 결과를 확인하지 못해 쓰지 않았습니다.',
+  refuse_nochange: '바뀐 것이 없습니다.',
+  refuse_noSibling: '더 옮길 자리가 없습니다.',
+  conflict: '그 사이 글이 바뀌어 쓰지 않았습니다. 다시 해 주세요.',
+  followed: '제목이 바뀌어 스타일 주소를 따라 고쳤습니다.',
+  emmTitle: 'EasyMindMap 맵 설정',
+};
+export type StrKey = keyof typeof KO;
+const EN: Record<StrKey, string> = {
+  newItem: 'New item',
+  rename: 'Rename',
+  addChild: 'Add child',
+  addSibling: 'Add sibling',
+  remove: 'Delete',
+  collapse: 'Collapse',
+  expand: 'Expand',
+  color: 'Color',
+  noColor: 'No color',
+  showNote: 'Show note',
+  showInText: 'Show in note',
+  moveUp: 'Move up',
+  moveDown: 'Move down',
+  orphans: '{n} unlinked styles',
+  attachOrphan: 'Attach to selected node: {k}',
+  dropOrphan: 'Remove: {k}',
+  selectFirst: 'Select a node first.',
+  readonly: 'Read-only',
+  nodes: '{n} nodes',
+  noMap: 'This note has no headings (#) or list items (-) to show as a map.',
+  refuse_root: 'This cannot be done on the central topic.',
+  refuse_readonly: 'This note cannot be edited from the map yet (read-only).',
+  refuse_kind: 'This node cannot be changed that way.',
+  refuse_depth: 'That would go beyond heading level 6.',
+  refuse_cycle: 'A node cannot move under itself.',
+  refuse_indent: 'Indentation does not line up; moving would change the meaning.',
+  refuse_verify: 'The result could not be verified, so nothing was written.',
+  refuse_nochange: 'Nothing changed.',
+  refuse_noSibling: 'No room to move further.',
+  conflict: 'The note changed in the meantime, so nothing was written. Please try again.',
+  followed: 'A heading changed, so its style address was updated.',
+  emmTitle: 'EasyMindMap map settings',
+};
+
+export type Lang = 'ko' | 'en';
+export function S(lang: Lang, key: StrKey, vars?: Record<string, string | number>): string {
+  let s = (lang === 'ko' ? KO : EN)[key];
+  if (vars) for (const [k, v] of Object.entries(vars)) s = s.split(`{${k}}`).join(String(v));
+  return s;
+}
