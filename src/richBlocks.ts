@@ -27,7 +27,7 @@ export function paintRichBlocks(parent:SVGGElement,layout:RichLayout,opts:RichPa
  for(const b of layout.blocks){
   const g=s('g',{[b.kind==='table'?'data-node-table':'data-node-code']:b.ordinal},parent),x=opts.x,y=opts.y+b.top;
   g.addEventListener('dblclick',e=>{e.stopPropagation();if(!opts.readOnly)opts.onEdit?.(b.kind,b.ordinal);});
-  const copy=s('text',{'data-copy-block':b.kind,x:x+b.w-6,y:y+(b.kind==='table'?MD_TABLE_COPY_STRIP*.7:b.headH*.7),'text-anchor':'end','font-size':10,fill:opts.color,role:'button',tabindex:0,'aria-label':b.kind==='table'?'표 복사':'코드 복사'},g);copy.textContent='⧉';copy.style.cursor='pointer';
+  const copy=s('text',{'data-copy-block':b.kind,x:x+b.w-6,y:y+(b.kind==='table'?MD_TABLE_COPY_STRIP*.7:b.headH*.7),'text-anchor':'end','font-size':10,fill:opts.color,role:'button',tabindex:0,'aria-label':b.kind==='table'?'표 복사':'코드 복사'},g);copy.textContent='⧉';copy.classList.add('emm-copy-block');
   const doCopy=async()=>{try{const text=b.kind==='table'?buildMdTable(b.headers,b.rows,b.aligns):b.code.join('\n');if(opts.onCopyText)await opts.onCopyText(text);else{const clipboard=parent.ownerDocument.defaultView?.navigator.clipboard;if(!clipboard)throw Error('Clipboard unavailable');await clipboard.writeText(text);}copy.textContent='복사됨';}catch{copy.textContent='복사 실패';}parent.ownerDocument.defaultView?.setTimeout(()=>{copy.textContent='⧉';},1500);};
   for(const type of ['pointerdown','pointerup','dblclick'])copy.addEventListener(type,e=>e.stopPropagation());copy.addEventListener('click',e=>{e.stopPropagation();void doCopy();});copy.addEventListener('keydown',e=>{const key=e as KeyboardEvent;if(key.key==='Enter'||key.key===' '){key.preventDefault();key.stopPropagation();void doCopy();}});
   if(b.kind==='table'){

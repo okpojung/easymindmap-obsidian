@@ -88,11 +88,7 @@ function section(body: El, title: string, hint?: string): El {
 }
 
 function row(label: string, control: El): El {
-  const r = mk('label', 'emm-panel-row');
-  r.style.display = 'flex';
-  r.style.alignItems = 'center';
-  r.style.gap = '6px';
-  r.style.flexWrap = 'wrap';
+  const r = mk('label', 'emm-panel-row emm-flex-row emm-flex-wrap');
   r.appendChild(mk('span', 'emm-panel-label', label));
   r.appendChild(control);
   return r;
@@ -117,10 +113,7 @@ function clamp(n: number, lo: number, hi: number): number { return Math.min(hi, 
 
 /** range + number 한 쌍. 값은 [lo,hi] 로 고정해 onChange 로 보낸다. */
 function rangePair(label: string, value: number, lo: number, hi: number, step: number, onChange: (v: number) => void): El {
-  const wrap = mk('span', 'emm-panel-range');
-  wrap.style.display = 'inline-flex';
-  wrap.style.gap = '6px';
-  wrap.style.alignItems = 'center';
+  const wrap = mk('span', 'emm-panel-range emm-inline-row');
   const r = mk('input', 'emm-panel-input');
   r.type = 'range';
   const n = mk('input', 'emm-panel-input');
@@ -131,7 +124,7 @@ function rangePair(label: string, value: number, lo: number, hi: number, step: n
     i.title = label; i.setAttribute('aria-label', label);
     guardKeys(i);
   }
-  n.style.width = '4.5em';
+  n.classList.add('emm-panel-num');
   const apply = (src: HTMLInputElement) => {
     const v = parseFloat(src.value);
     if (!Number.isFinite(v)) return;
@@ -241,10 +234,8 @@ export function fillPanel(key: PanelKey, body: HTMLElement, ctx: PanelContext): 
     if (!ctx.templates.length) s.appendChild(mk('p', 'emm-panel-hint', t('템플릿이 없습니다.', 'No templates.')));
     const list = mk('ul', 'emm-panel-list');
     for (const tp of ctx.templates) {
-      const li = mk('li', 'emm-panel-item');
-      li.style.display = 'flex'; li.style.gap = '6px'; li.style.alignItems = 'center';
-      const info = mk('div', 'emm-panel-info');
-      info.style.flex = '1';
+      const li = mk('li', 'emm-panel-item emm-flex-row');
+      const info = mk('div', 'emm-panel-info emm-flex-grow');
       info.appendChild(mk('strong', 'emm-panel-name', tp.name));
       if (tp.desc) info.appendChild(mk('div', 'emm-panel-hint', tp.desc));
       info.appendChild(mk('div', 'emm-panel-hint', t('레이아웃: ', 'Layout: ') + L(tp.layout)));
@@ -343,8 +334,7 @@ export function fillPanel(key: PanelKey, body: HTMLElement, ctx: PanelContext): 
     }
     s.appendChild(mk('p', 'emm-panel-hint', t(`대상: "${selNode.node.text}"`, `Target: "${selNode.node.text}"`)));
     const st: NodeStyle = ctx.model.styles.get(selNode.path) ?? {};
-    const pal = mk('div', 'emm-panel-palette');
-    pal.style.display = 'flex'; pal.style.gap = '6px'; pal.style.flexWrap = 'wrap';
+    const pal = mk('div', 'emm-panel-palette emm-flex-row emm-flex-wrap');
     for (const c of COLOR_NAMES) {
       const lbl = ko ? COLOR_LABEL[c][0] : COLOR_LABEL[c][1];
       const b = mk('button', 'emm-panel-swatch');
@@ -352,7 +342,7 @@ export function fillPanel(key: PanelKey, body: HTMLElement, ctx: PanelContext): 
       b.setAttribute('aria-pressed', String(st.color === c));
       if (st.color === c) b.classList.add('is-active');
       b.style.background = COLOR_HEX[c];
-      b.style.width = '24px'; b.style.height = '24px'; b.style.borderRadius = '50%';
+      b.classList.add('emm-panel-swatch-dot');
       b.addEventListener('click', () => ctx.actions.style({ color: c }));
       pal.appendChild(b);
     }
@@ -409,15 +399,14 @@ export function fillPanel(key: PanelKey, body: HTMLElement, ctx: PanelContext): 
     const s = section(body, t('개요', 'Outline'), t('노드를 누르면 선택하고, 노트 아이콘을 누르면 노트를 봅니다.', 'Click a node to select it; the note button opens its note.'));
     const flat = ctx.model.flat;
     const roots = flat.filter((f) => f.parent < 0);
-    const ul = mk('ul', 'emm-panel-outline');
-    ul.style.listStyle = 'none'; ul.style.paddingLeft = '0';
+    const ul = mk('ul', 'emm-panel-outline emm-plain-list');
     const walk = (i: number, seen: Set<number>) => {
       if (seen.has(i)) return;
       seen.add(i);
       const f = flat[i];
       const li = mk('li', 'emm-panel-outline-item');
       li.style.paddingLeft = `${f.depth * 14}px`;
-      li.style.display = 'flex'; li.style.gap = '4px';
+      li.classList.add('emm-flex-row-tight');
       const label = f.node.text || t('(빈 노드)', '(empty)');
       const b = btn(label, () => ctx.actions.select(i), t(`선택: ${label}`, `Select: ${label}`), 'emm-panel-btn emm-panel-outline-btn');
       if (sel === i) { b.classList.add('is-active'); b.setAttribute('aria-current', 'true'); }

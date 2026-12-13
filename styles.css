@@ -446,3 +446,19 @@
 .emm-minimap-resize{position:absolute;right:0;bottom:0;z-index:3;width:24px;height:24px;min-width:0;min-height:0;box-shadow:none;display:flex;align-items:center;justify-content:center;border:0;border-radius:0 0 7px 0;padding:0;background:linear-gradient(135deg,transparent,rgba(128,128,128,.22));cursor:nwse-resize;touch-action:none;}
 .emm-minimap-resize:hover{background:rgba(128,128,128,.24);}
 .emm-minimap-resize:focus-visible{outline:2px solid #216ac0;outline-offset:-2px;}
+
+/* 2026-12-14 — 고정값 inline style 을 클래스로 (Obsidian 디렉터리 규칙 no-static-styles-assignment) */
+.emm-flex-row { display: flex; align-items: center; gap: 6px; }
+.emm-flex-row-tight { display: flex; gap: 4px; }
+.emm-flex-wrap { flex-wrap: wrap; }
+.emm-inline-row { display: inline-flex; align-items: center; gap: 6px; }
+.emm-flex-grow { flex: 1; }
+.emm-panel-num { width: 4.5em; }
+.emm-panel-swatch-dot { width: 24px; height: 24px; border-radius: 50%; }
+.emm-plain-list { list-style: none; padding-left: 0; }
+.emm-hidden { display: none; }
+.emm-board-highlight { background: #FDE68A; }
+.emm-copy-block { cursor: pointer; }
+.emm-host-dialog { z-index: 100010; background-color: var(--background-primary); color: var(--text-normal); }
+.emm-note-draft-field { width: 100%; margin: 10px 0; box-sizing: border-box; }
+.emm-measure-frame { position: fixed; left: 0; top: 0; z-index: -2147483647; width: 1200px; height: 900px; opacity: 0; pointer-events: none; border: 0; }

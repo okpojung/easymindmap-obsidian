@@ -1,7 +1,7 @@
 {
   "id": "easymindmap",
   "name": "EasyMindMap",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "minAppVersion": "1.8.7",
   "description": "View the current Markdown note as an EasyMindMap mind map beside the editor.",
   "author": "HNG Life",

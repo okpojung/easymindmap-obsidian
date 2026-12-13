@@ -31,7 +31,7 @@ function measureBootstrap(channel:string):void {
 }
 export async function measureSafeHtml(raw:string,doc:Document=globalThis.document):Promise<{nw:number;nh:number;html:string}>{
  const clean=sanitizedHtml(raw,doc),html=documentFromClean(clean),win=doc.defaultView??window,channel=Array.from(win.crypto.getRandomValues(new Uint32Array(4)),n=>n.toString(16)).join('');
- const frame=doc.createElement('iframe');frame.dataset.emmHtmlMeasure='';frame.setAttribute('sandbox','allow-scripts');frame.setAttribute('referrerpolicy','no-referrer');frame.setAttribute('aria-hidden','true');frame.tabIndex=-1;frame.style.cssText='position:fixed;left:0;top:0;z-index:-2147483647;width:1200px;height:900px;opacity:0;pointer-events:none;border:0';
+ const frame=doc.createElement('iframe');frame.dataset.emmHtmlMeasure='';frame.setAttribute('sandbox','allow-scripts');frame.setAttribute('referrerpolicy','no-referrer');frame.setAttribute('aria-hidden','true');frame.tabIndex=-1;frame.classList.add('emm-measure-frame');
  return new Promise((resolve,reject)=>{
   let finished=false;const cleanup=()=>{win.clearTimeout(timer);win.removeEventListener('message',message);win.removeEventListener('unload',cancel);frame.remove();measurements.delete(frame);};
   const cancel=()=>{if(finished)return;finished=true;cleanup();reject(Error('HTML measurement cancelled'));};

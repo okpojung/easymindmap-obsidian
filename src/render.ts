@@ -587,7 +587,7 @@ export class MapRenderer {
   private renderBoard(m:Model):void {
     const source=this.input.model;
     const selectedSet=new Set(this.indices());
-    const scroll=this.board?.scrollLeft??0;this.board?.remove();this.svgEl.style.display='none';
+    const scroll=this.board?.scrollLeft??0;this.board?.remove();this.svgEl.classList.add('emm-hidden');
     this.laid.clear();this.minimapNodes=[];
     const board=this.board=el('div','emm-kanban',this.chrome?.canvasEl??this.root);board.setAttribute('aria-label',this.opts.lang==='ko'?'칸반 보드':'Kanban board');
     const prefs=readPreferences(m);let drag:number|null=null;
@@ -599,7 +599,7 @@ export class MapRenderer {
       wrap.style.background=rs.fill;wrap.style.color=rs.textColor;wrap.style.borderColor=rs.borderColor;wrap.style.borderStyle=rs.borderStyle;wrap.style.padding=rs.paddingY+'px '+rs.paddingX+'px';
       wrap.style.fontWeight=String(rs.fontWeight);wrap.style.fontStyle=rs.fontStyle;wrap.style.textDecoration=rs.textDecoration;wrap.style.textAlign=rs.align;
       if(st?.fontSize)wrap.style.fontSize=st.fontSize+'px';if(st?.fontFamily)wrap.style.fontFamily=st.fontFamily;
-      const bt=el('div','emm-board-text',wrap,displayText(f.node.text));if(rs.highlight)bt.style.background='#FDE68A';
+      const bt=el('div','emm-board-text',wrap,displayText(f.node.text));if(rs.highlight)bt.classList.add('emm-board-highlight');
       const chips=this.visibleTags(i);if(chips.length)el('small','emm-node-tags',wrap,chips.map(t=>'#'+t).join(' '));
       wrap.addEventListener('click',e=>{e.stopPropagation();this.canvasPick(i,source,e);this.focus();});wrap.addEventListener('dblclick',e=>{e.stopPropagation();if(!this.input.readOnly)this.startEdit(i);});
       wrap.addEventListener('contextmenu',e=>{e.preventDefault();e.stopPropagation();this.ev.select?.(i);this.openNodeMenu(i,e.clientX,e.clientY);});
@@ -667,7 +667,7 @@ export class MapRenderer {
       m.map.settings=readPreferences(m).settings;
       for(const f of m.flat){const core=nodeStyleToCoreStyle(m.styles.get(f.path)??{});f.node.style=core.style;f.node.textAlign=core.textAlign;}
       this.renderBoard(m); this.updateChrome(); return; }
-    this.board?.remove(); this.board = null; this.svgEl.style.display = '';
+    this.board?.remove(); this.board = null; this.svgEl.classList.remove('emm-hidden');
     const t0 = performance.now();
     const nodes = layoutModel(m, input.layout, this.searchRevealPath,this.boardVariableTarget?.source===raw?this.boardVariableTarget?.index:undefined);
     const prefs = readPreferences(m);
@@ -812,7 +812,7 @@ export class MapRenderer {
       this.statusEl.textContent = parts.join(' · ');
     }
     if (this.orphanBtn) {
-      this.orphanBtn.style.display = input.orphans.length ? '' : 'none';
+      this.orphanBtn.classList.toggle('emm-hidden', !input.orphans.length);
       this.orphanBtn.textContent = S(lang, 'orphans', { n: input.orphans.length });
     }
     this.updateChrome();

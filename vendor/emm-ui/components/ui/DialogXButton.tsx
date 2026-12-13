@@ -26,7 +26,7 @@ export function DialogXButton({
         fontSize: 18, lineHeight: 1, display: 'flex', alignItems: 'center', justifyContent: 'center',
       }}
       onMouseEnter={(e) => { e.currentTarget.style.background = t.surfaceAlt; }}
-      onMouseLeave={(e) => { e.currentTarget.style.background = 'transparent'; }}
+      onMouseLeave={(e) => { e.currentTarget.style.background = ''; }}
     >
       ×
     </button>

@@ -81,7 +81,7 @@ function useOwnedPopup(open: boolean, doc: Document, viewport: HTMLElement, trig
     const RO = (win as unknown as { ResizeObserver?: typeof ResizeObserver }).ResizeObserver;
     const ro = RO ? new RO(place) : null; ro?.observe(viewport);
     return () => { win.removeEventListener('resize', place); win.removeEventListener('scroll', place, true); ro?.disconnect(); };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- deps are spread from the caller; re-placing on every render would loop
   }, [open, doc, viewport, align, ...deps]);
   return pos;
 }

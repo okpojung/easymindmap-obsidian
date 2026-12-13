@@ -301,7 +301,7 @@ export function TableDialog({
     const box = gridRef.current?.parentElement as HTMLElement | null;
     const keepTop = box ? box.scrollTop : 0;
     gridRef.current?.querySelectorAll<HTMLTextAreaElement>('textarea[data-table-cell]').forEach((el) => {
-      el.style.height = 'auto';
+      el.style.height = '';
       el.style.height = `${el.scrollHeight}px`;
     });
     if (!box) return;

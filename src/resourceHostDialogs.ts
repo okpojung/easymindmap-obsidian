@@ -7,7 +7,7 @@ export function askResourceMdName(ctx:ResourceIOContext):Promise<string|null> {
  return new Promise((resolve,reject)=>{
   const dialog=doc.createElement('dialog'),form=doc.createElement('form'),label=doc.createElement('label'),field=doc.createElement('input');
   const save=doc.createElement('button'),cancel=doc.createElement('button');
-  dialog.style.zIndex='100010';dialog.style.backgroundColor='var(--background-primary)';dialog.style.color='var(--text-normal)';dialog.className=doc.body.classList.contains('theme-dark')?'theme-dark':'theme-light';
+  dialog.className=(doc.body.classList.contains('theme-dark')?'theme-dark':'theme-light')+' emm-host-dialog';
   dialog.setAttribute('aria-label','새 Markdown 문서');dialog.dataset.testid='resource-new-md-dialog';
   label.textContent='새 Markdown 파일 이름';field.required=true;field.maxLength=255;field.placeholder='문서 이름.md';field.autocomplete='off';field.dataset.testid='resource-md-name';label.append(field);
   save.type='submit';save.textContent='만들기';cancel.type='button';cancel.textContent='취소';form.append(label,cancel,save);dialog.append(form);

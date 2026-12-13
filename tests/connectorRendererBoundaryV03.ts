@@ -11,7 +11,7 @@ check(noConnectorWrites,'no connector host command');
 class ElementStub {
   children:ElementStub[]=[]; attrs:Record<string,string>={};textContent='';className='';style={};
   listeners=new Map<string,(e:any)=>void>();
-  classList={add:(name:string)=>{this.attrs.class=[this.attrs.class,name].filter(Boolean).join(' ');},contains:(name:string)=>(this.attrs.class??'').split(' ').includes(name)};
+  classList={add:(name:string)=>{this.attrs.class=[this.attrs.class,name].filter(Boolean).join(' ');},remove:(name:string)=>{this.attrs.class=(this.attrs.class??'').split(' ').filter((c:string)=>c&&c!==name).join(' ');},toggle:(name:string,force?:boolean)=>{const has=(this.attrs.class??'').split(' ').includes(name);const want=force??!has;if(want&&!has)this.classList.add(name);if(!want&&has)this.classList.remove(name);return want;},contains:(name:string)=>(this.attrs.class??'').split(' ').includes(name)};
   constructor(readonly tag:string){}
   get ownerDocument(){return dom;}
   get firstChild(){return this.children[0];}

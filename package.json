@@ -1,6 +1,6 @@
 {
   "name": "easymindmap-obsidian",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "private": true,
   "description": "View and edit the current Markdown note as an EasyMindMap mind map beside the editor.",
   "license": "Apache-2.0",

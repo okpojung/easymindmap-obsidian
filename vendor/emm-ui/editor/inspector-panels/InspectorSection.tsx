@@ -189,7 +189,7 @@ export function ColorSwatchInput({ t, value, onChange, contrastWith, onReset, la
       el.removeEventListener('change', onNativeChange);
       finish(); // 언마운트 시 잠금이 남지 않게
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- runs once on mount by design (vendored from EMM core)
   }, []);
 
   // 칸 값이 바뀌면(다른 노드 선택·되돌리기) 입력칸도 따라간다
