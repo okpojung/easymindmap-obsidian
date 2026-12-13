@@ -462,3 +462,4 @@
 .emm-host-dialog { z-index: 100010; background-color: var(--background-primary); color: var(--text-normal); }
 .emm-note-draft-field { width: 100%; margin: 10px 0; box-sizing: border-box; }
 .emm-measure-frame { position: fixed; left: 0; top: 0; z-index: -2147483647; width: 1200px; height: 900px; opacity: 0; pointer-events: none; border: 0; }
+.emm-dialog-x:hover:not(:disabled) { background: var(--emm-x-hover); }
