@@ -39,7 +39,7 @@ View and edit the current Markdown note as an **EasyMindMap** mind map beside th
 
 ## Status
 
-- Version 0.1.3, desktop only (`isDesktopOnly: true`). Listed in the Obsidian community plugin directory (Settings → Community plugins → search "EasyMindMap"). Not yet verified on mobile.
+- Version 0.1.4, desktop only (`isDesktopOnly: true`). Listed in the Obsidian community plugin directory (Settings → Community plugins → search "EasyMindMap"). Not yet verified on mobile.
 - The plugin bundles React and the vendored EasyMindMap core parser/layout engine, which is why `main.js` is large.
 - Source: Apache-2.0. Vendored code comes from the open-source [EasyMindMap](https://github.com/okpojung/easymindmap) core (see `vendor/README.md` for provenance and the few patches applied).
 

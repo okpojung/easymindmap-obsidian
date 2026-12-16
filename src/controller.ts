@@ -10,6 +10,7 @@ import {
   planMove, planRename, planReorder, planStyle, restyleChange, verifyPlan, type Plan, type PlanResult,
 } from './edits';
 import { MapRenderer } from './render';
+import { DefaultNodeNames } from './defaultNodeNames';
 import {SessionHistory} from './sessionHistory';
 import {nodeAtSourceLine,sourcePosition} from './sourceSelection';
 import {planPromoteToCenter,planMergeCentersInto} from './centerPlans';
@@ -70,6 +71,7 @@ export class MapController {
   model: Model | null = null;
   renderer: MapRenderer;
   layout: LayoutType;
+  private defaultNames?: DefaultNodeNames;
   private selectedPath: string | null = null;
   private selectedIdx: number | null = null;
   private selectionModel:Model|null=null;
@@ -119,9 +121,9 @@ export class MapController {
 
         clearStyleBrush:()=>{this.styleBrush=null;},
         writeVariables: (snapshot,next) => this.commitVariableDialog(snapshot,next),
-        rename: (i, t) => this.runPlan(this.model && planRename(this.model, i, t)),
-        addChild: (i,side) => this.runPlan(this.model && planOriginalAddChild(this.model,i,S(host.lang,'newItem'),side)),
-        addSibling: (i) => this.runPlan(this.model && planAddSibling(this.model, i, S(host.lang, 'newItem'))),
+        rename: (i, t) => this.runNamedPlan(this.model && planRename(this.model, i, t), [{text:t}]),
+        addChild: (i,side) => this.addDefault((m,name)=>planOriginalAddChild(m,i,name,side)),
+        addSibling: (i) => this.addDefault((m,name)=>planAddSibling(m,i,name)),
         remove: (i) => this.removeOne(i),
         move: (i, t) => this.runPlan(this.model && planMove(this.model, i, t)),
         reorder: (i, d) => this.runPlan(this.model && planReorder(this.model, i, d)),
@@ -138,13 +140,13 @@ export class MapController {
         redo: () => void this.redo(),
         layout: (l) => void this.changePreferences({ layout: l }),
         preferences: (p) => void this.changePreferences(p), nodeLayout: (l) => void this.changeNodeLayout(l),
-        addBefore: (i) => this.runPlan(this.model && planAddSiblingBefore(this.model, i, S(host.lang, 'newItem'))),
-        addParent: (i) => this.runPlan(this.model && planAddParent(this.model, i, S(host.lang, 'newItem'))),
-        addCenter: (title) => this.runPlan(this.model && planAddCenter(this.model, title)),
+        addBefore: (i) => this.addDefault((m,name)=>planAddSiblingBefore(m,i,name)),
+        addParent: (i) => this.addDefault((m,name)=>planAddParent(m,i,name)),
+        addCenter: (title) => this.runNamedPlan(this.model && planAddCenter(this.model, title), [{text:title}]),
         promoteCenter: i => this.runPlan(this.model && planPromoteToCenter(this.model,i)),
         mergeCenters: i => this.runPlan(this.model && planMergeCentersInto(this.model,i)),
-        addOutline: (i, items) => this.runPlan(this.model && planAddOutline(this.model, i, items)),
-        originalOutline: (i,items,calendar,expected)=>this.commitDialog(expected,m=>planOriginalOutline(m,i,items,calendar)),
+        addOutline: (i, items) => this.runNamedPlan(this.model && planAddOutline(this.model, i, items), items),
+        originalOutline: async(i,items,calendar,expected)=>{const ok=await this.commitDialog(expected,m=>planOriginalOutline(m,i,items,calendar));if(ok)this.defaultNames?.observeItems(items);return ok;},
         appendBody: (i,body,expected)=>this.commitDialog(expected,m=>planAppendNodeBody(m,i,body)),
         replaceBody:(i,text,expected)=>this.commitDialog(expected,m=>planReplaceNodeBody(m,i,text)),
         foldScope: (v) => void this.foldScope(v), template: (id) => void this.applyTemplate(id),
@@ -153,6 +155,16 @@ export class MapController {
         save: () => void this.save(), view: (mode) => host.view?.(mode),
       },
     });
+  }
+
+  private async runNamedPlan(p:PlanResult|null, items: Parameters<DefaultNodeNames['observeItems']>[0]):Promise<void> {
+    await this.runPlan(p,{confirmed:()=>this.defaultNames?.observeItems(items)});
+  }
+  private async addDefault(make:(m:Model,name:string)=>PlanResult):Promise<void> {
+    const m=this.model;if(!m?.editable||this.busy||!this.sameFile(this.fileBoundary()))return;
+    const names=this.defaultNames??=new DefaultNodeNames();
+    const name=names.peek(S(this.host.lang,'newItem'));
+    await this.runNamedPlan(make(m,name),[{text:name}]);
   }
 
   destroy(): void {
@@ -326,6 +338,8 @@ export class MapController {
     if(this.destroyed)return;
     this.syncHistoryMode();
     const key=this.host.documentKey?.();
+    const documentChanged=key!==this.loadedDocument;
+    if(documentChanged){this.defaultNames=new DefaultNodeNames();}
     if(key!==this.loadedDocument){this.observedHistory?.clear();this.resourceDocumentEpoch=(this.resourceDocumentEpoch??0)+1;this.loadedDocument=key;this.pendingPreferences=null;this.originalQueue=[];this.styleBrush=null;this.renderer.resetNoteTags?.();this.hist=[];this.redoStack=[];this.selectedPath=null;this.selectedIdx=null;this.group=undefined;this.selectionModel=null;this.model=null;window.clearTimeout(this.followTimer);this.followBase=null;}
     if (this.model && text === this.model.text) return;
     const prev = this.model;
@@ -334,6 +348,11 @@ export class MapController {
     if(key)(this.observedHistory??=new SessionHistory()).observe(key,text,Date.now());
     const w=this.pendingWrite;
     const ownEcho=!!w && !w.invalid && this.sameFile(w.file) && prev===w.source && text===w.next && !!m;
+    // Existing external source is parsed anyway; own structural/style edits never scan it for names.
+    if(m && (documentChanged || !this.defaultNames || (!own && !ownEcho))){
+      const names=this.defaultNames??=new DefaultNodeNames();
+      for(const f of m.flat)names.observe(f.node.text);
+    }
     if(w){if(ownEcho && m)w.echo=m;else w.invalid=true;}
     if (!own && !ownEcho) {
       // 바깥에서 고쳤다 — 맵 쪽 되돌리기 기록은 더는 맞지 않는다

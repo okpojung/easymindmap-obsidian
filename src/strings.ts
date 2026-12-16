@@ -1,7 +1,7 @@
 // strings.ts — 맵 화면 문구 (한국어 / 영어). 'obsidian' 을 import 하지 않는다.
 
 const KO = {
-  newItem: '새 항목',
+  newItem: '새 노드',
   rename: '이름 바꾸기',
   addChild: '하위 추가',
   addSibling: '같은 줄 추가',
@@ -36,7 +36,7 @@ const KO = {
 };
 export type StrKey = keyof typeof KO;
 const EN: Record<StrKey, string> = {
-  newItem: 'New item',
+  newItem: 'New node',
   rename: 'Rename',
   addChild: 'Add child',
   addSibling: 'Add sibling',
