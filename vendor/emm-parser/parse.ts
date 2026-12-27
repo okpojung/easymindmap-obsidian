@@ -901,7 +901,7 @@ export function parseMarkdownToMap(
       .map((src) => ({ src, w: 0, h: 0, afterLine: 0 })),
   ];
 
-  const rootSrcLine = (firstRoot as { _srcLine?: number })._srcLine; // [obsidian-plugin patch]
+  const rootSrcLine = firstRoot._srcLine; // [obsidian-plugin patch]
   return {
     title,
     root: {

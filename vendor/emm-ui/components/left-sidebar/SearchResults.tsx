@@ -1,4 +1,4 @@
-import type { CSSProperties, RefObject, KeyboardEvent } from 'react';
+import type { RefObject, KeyboardEvent } from 'react';
 import type { ThemeTokens } from '../design-tokens/theme';
 import { I } from '../icons';
 import { flattenNodeText } from '../../editor/node-renderer/searchText';

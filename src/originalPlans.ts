@@ -1,6 +1,6 @@
 // Pure original-panel boundary: one verified Markdown transaction, never map serialization.
 import type { OriginalTemplate } from './emm-ui/types';
-import type { LayoutType, MapSettings } from '@emm/model';
+import type { LayoutType } from '@emm/model';
 import { type Model, signature } from './model';
 import { restyleChange, verifyPlan, planAddChild, type Plan, type PlanResult } from './edits';
 import { type NodeStyle, hasNodeStyle } from './emmBlock';

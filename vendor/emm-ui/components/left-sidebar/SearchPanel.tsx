@@ -1,4 +1,4 @@
-import { useMemo, type CSSProperties } from 'react';
+import { useMemo } from 'react';
 import { useOriginalSearchHost } from '../../../../src/emm-ui/search-store';
 import type { ThemeTokens } from '../design-tokens/theme';
 import type { MindNode, SampleMap } from '../../model';

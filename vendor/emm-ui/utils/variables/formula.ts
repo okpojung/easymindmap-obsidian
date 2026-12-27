@@ -7,7 +7,7 @@
 //   · 오류는 엑셀과 같은 글자: #DIV/0! #VALUE! #NAME? #REF!(순환 참조) #N/A #NUM!
 // 날짜·시간은 엑셀처럼 일련번호(숫자)다 — 서식이 날짜면 날짜로 보인다.
 
-import { formatCell, partsToSerial, serialToParts, type CellValue } from './excelFormat';
+import { formatCell, partsToSerial, serialToParts } from './excelFormat';
 
 export class FErr extends Error { constructor(public code: string) { super(code); } toString() { return this.code; } }
 export type FVal = number | string | boolean | FErr;

@@ -168,6 +168,8 @@ export interface NodeAttachment {
 export interface MindNode {
   id: string;
   text: string;
+  /** 0-based source line of this node's heading/list item. [obsidian-plugin patch] */
+  _srcLine?: number;
 
   textAlign?: TextAlign;
   layoutType?: LayoutType;
