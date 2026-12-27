@@ -39,6 +39,7 @@ import { mountHistoryPanel, mountResourcePanel, mountNoteTagPanel, mountVariable
 import { mountOriginalIndicators, type OriginalIndicatorsMount } from './emm-indicators';
 import { mountOriginalCreationDialog } from './emm-ui/creation-dialogs';
 import { createIn } from './domFactory';
+import { imeKeydown } from './ime';
 import {mountOriginalTableDialog} from './emm-ui/table-dialog';
 import {mountOriginalCodeDialog} from './emm-ui/code-dialog';
 import type {AttachmentTarget} from './emm-chrome/AttachmentMenu';
@@ -867,8 +868,7 @@ export class MapRenderer {
     };
     inp.addEventListener('keydown', (e) => {
       e.stopPropagation();
-      // eslint-disable-next-line @typescript-eslint/no-deprecated -- keyCode 229 catches IME keydown events that isComposing misses on some platforms
-      if (e.isComposing || e.keyCode === 229) return;
+      if (imeKeydown(e)) return;
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); commit(true); this.ev.save?.(); }
       else if (e.key === 'Enter') { e.preventDefault(); commit(true); }
       else if (e.key === 'Escape') { e.preventDefault(); commit(false); }
@@ -992,8 +992,7 @@ export class MapRenderer {
 
   // ── 키보드 ───────────────────────────────────────────────────────────
   private onKey(e: KeyboardEvent): void {
-    // eslint-disable-next-line @typescript-eslint/no-deprecated -- keyCode 229 catches IME keydown events that isComposing misses on some platforms
-    if (this.editor || e.isComposing || e.keyCode === 229) return;
+    if (this.editor || imeKeydown(e)) return;
     const target=e.target as Element;
     if(e.key!=='Escape'&&target.closest('input,textarea,select,button,[contenteditable="true"]'))return;
     if(e.altKey&&!e.ctrlKey&&!e.metaKey&&e.key.toLowerCase()==='h'){e.preventDefault();this.toggleMinimap();return;}
@@ -1124,7 +1123,7 @@ export class MapRenderer {
   }
 
   fit(): void {
-    if(this.board){this.scale=1;this.board.style.setProperty('zoom','1');this.updateChrome();return;}
+    if(this.board){this.scale=1;this.board.classList.add('emm-board-unzoom');this.updateChrome();return;}
     if (!this.lastBox) return;
     const rect = this.svgEl.getBoundingClientRect();
     if (rect.width < 10 || rect.height < 10) return;

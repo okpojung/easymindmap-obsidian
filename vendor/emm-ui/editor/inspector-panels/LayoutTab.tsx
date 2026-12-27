@@ -173,7 +173,7 @@ export function LayoutTab({ t }: { t: ThemeTokens }) {
   const activeLayoutType = normalizeLayoutType(
     centerScope
       ? (centerRoot?.layoutType ?? layoutType)
-      : subtreeScope ? effectiveLayoutOf(map, selectedId!, layoutType) : layoutType,
+      : subtreeScope ? effectiveLayoutOf(map, selectedId, layoutType) : layoutType,
   );
 
   const optionDisabled = (option: LayoutOption): boolean => {

@@ -14,7 +14,7 @@ const MANAGED = new Set(['layout', 'spacing-x', 'spacing-y', 'settings', 'templa
 function fail(): never { throw new Error('unsafe preferences'); }
 const clamp = (n: unknown, lo: number, hi: number): number => typeof n === 'number' && Number.isFinite(n) ? Math.max(lo, Math.min(hi, n)) : fail();
 function layout(v: unknown): LayoutType { const s = typeof v === 'string' ? expandTemplateId(v) : undefined; return s && LAYOUTS.has(s) ? s as LayoutType : fail(); }
-const plain = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v) && [Object.prototype, null].includes(Object.getPrototypeOf(v));
+const plain = (v: unknown): v is Record<string, unknown> => { if (!v || typeof v !== 'object' || Array.isArray(v)) return false; const proto: unknown = Object.getPrototypeOf(v); return proto === Object.prototype || proto === null; };
 function bounded(v: unknown, depth = 0, count = { n: 0 }): void {
   if (++count.n > 2048 || depth > 12) fail();
   if (v === null || typeof v === 'boolean') return;
@@ -45,7 +45,7 @@ function parseSettingsJSON(text: string): unknown {
 }
 function settings(v: unknown): MapSettings {
   bounded(v); if (!plain(v) || JSON.stringify(v).length > 32768) fail();
-  const s = structuredClone(v) as Record<string, unknown>;
+  const s: Record<string, unknown> = structuredClone(v);
   // Freeform canvas: the original model stores a canvas mode plus center positions.
   // Markdown has no coordinates, so they live in this bounded settings JSON:
   // freePos[0] = first center, freePos[k+1] = SampleMap.centers[k]; null = automatic.
@@ -81,7 +81,7 @@ function settings(v: unknown): MapSettings {
     });
   }
   if ('noteFont' in s) font(s.noteFont, true);
-  return s as MapSettings;
+  return s;
 }
 // Merge unknown future keys instead of silently discarding them in a partial edit.
 const indexInto = (v: unknown, i: number): unknown => Array.isArray(v) ? (v as unknown[])[i] : plain(v) ? v[String(i)] : undefined;

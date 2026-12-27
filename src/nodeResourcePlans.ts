@@ -86,7 +86,7 @@ function decode(s: string): Local {
     const t=token[0];
     if(t==='{') scopes.push(new Set()); else if(t==='}') scopes.pop();
     else if(/^\s*:/.test(s.slice(token.index+t.length))) {
-      const k: string=JSON.parse(t), keys=scopes[scopes.length-1];
+      const parsedRaw: unknown=JSON.parse(t); const k=typeof parsedRaw==='string'?parsedRaw:invalid(), keys=scopes[scopes.length-1];
       if(!keys || keys.has(k) || ['__proto__','prototype','constructor'].includes(k)) invalid();
       keys.add(k);
     }

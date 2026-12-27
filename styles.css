@@ -466,3 +466,6 @@
 .emm-note-draft-field { width: 100%; margin: 10px 0; box-sizing: border-box; }
 .emm-measure-frame { position: fixed; left: 0; top: 0; z-index: -2147483647; width: 1200px; height: 900px; opacity: 0; pointer-events: none; border: 0; }
 .emm-dialog-x:hover:not(:disabled) { background: var(--emm-x-hover); }
+
+/* Kanban fit(): reset any page zoom on the board without a static style assignment. */
+.emm-board-unzoom{zoom:1}

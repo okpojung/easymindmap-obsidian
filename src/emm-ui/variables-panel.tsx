@@ -98,7 +98,6 @@ export function VariablesPanel({ t, unavailableReason, map, selectedNodeId: requ
   // ── 편집 칸 검사 ──
   const others = draft ? vars.filter((v) => v.name !== draft.orig).map((v) => v.name) : [];
   const nameErr = draft ? nameProblem(draft.name.trim(), others) : null;
-  const renamed = !!draft?.orig && draft.name.trim() !== draft.orig;
   const renameBlocked = !!draft?.orig && draft.name.trim() !== draft.orig && isUsed(draft.orig);
   const valErr = draft ? valueProblem(draft.type, draft.value) : null;
   const asDef = (d: Draft): MapVariable => {

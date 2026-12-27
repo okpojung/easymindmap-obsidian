@@ -10,7 +10,7 @@ function eq(a:unknown,b:unknown,why:string){ck(JSON.stringify(a)===JSON.stringif
 class Ev {stopped=false;prevented=false;constructor(readonly type:string,readonly key='',readonly repeat=false){}stopPropagation(){this.stopped=true;}preventDefault(){this.prevented=true;}}
 class Doc {
   coarse=false;measured=20;defaultView={matchMedia:()=>({matches:this.coarse})};
-  createElementNS(ns:string,tag:string){if(ns!=='http://www.w3.org/2000/svg')throw Error('wrong namespace');return new El(tag,this);}
+  createElementNS(ns:string,tag:string){if(ns==='http://www.w3.org/1999/xhtml'){if(tag!=='canvas')throw Error('unexpected HTML');return {getContext:()=>({font:'',measureText:()=>({width:this.measured})})} as unknown as El;}if(ns!=='http://www.w3.org/2000/svg')throw Error('wrong namespace');return new El(tag,this);}
   createElement(tag:string){if(tag!=='canvas')throw Error('unexpected HTML');return {getContext:()=>({font:'',measureText:()=>({width:this.measured})})};}
 }
 class El {

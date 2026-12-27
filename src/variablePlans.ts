@@ -25,7 +25,9 @@ function bounded(s: string): void {
   if (s.length > VARIABLE_LIMITS.bytes || new TextEncoder().encode(s).length > VARIABLE_LIMITS.bytes) fail();
 }
 function definition(v: unknown): VariableDefinition {
-  if (!v || typeof v !== 'object' || ![Object.prototype, null].includes(Object.getPrototypeOf(v))) fail();
+  if (!v || typeof v !== 'object') fail();
+  const proto: unknown = Object.getPrototypeOf(v);
+  if (proto !== Object.prototype && proto !== null) fail();
   const fields = new Map<string, unknown>();
   for (const k of Reflect.ownKeys(v)) {
     if (typeof k !== 'string' || !['name', 'type', 'format', 'value'].includes(k)) fail();
@@ -73,7 +75,9 @@ function payload(raw: string): {defs: VariableDefinition[]; length: number} {
         return {defs: list(JSON.parse(json)), length: end};
       }
     } else if (/^[ \t]*:/.test(head.slice(end))) {
-      const keys = stack[stack.length - 1], key: string = JSON.parse(tok);
+      const keys = stack[stack.length - 1], parsedKey: unknown = JSON.parse(tok);
+      if (typeof parsedKey !== 'string') fail();
+      const key = parsedKey;
       if (!keys || keys.has(key)) fail();
       keys.add(key);
     }

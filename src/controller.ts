@@ -256,7 +256,7 @@ export class MapController {
       const current=()=>!ended&&live()&&active(model)&&this.loadedDocument===key&&(!writes||(model.editable&&this.selectedIdx===i))&&capabilities()[r.op]===true;
       if(!h||!key||!current()||!s.source.flat[i]||('row' in r&&(!s.rows.includes(r.row)||s.byId.get(r.row.nodeId)!==i)))return false;
       const node=s.source.flat[i],nodeId=JSON.stringify([i,node.path]);
-      const eligible=(items:Parameters<ResourceIOContext['commitReferences']>[0])=>attach&&!attempted&&!this.busy&&model===s.source&&current()&&Array.isArray(items)&&items.length>0&&items.every(a=>a && (a.kind==='md'||/\.(md|markdown)$/i.test(a.path))===(kind==='md'));
+      const eligible=(items:Parameters<NonNullable<ResourceIOContext['commitReferences']>>[0])=>attach&&!attempted&&!this.busy&&model===s.source&&current()&&Array.isArray(items)&&items.length>0&&items.every(a=>a && (a.kind==='md'||/\.(md|markdown)$/i.test(a.path))===(kind==='md'));
       const canCommitReferences:NonNullable<ResourceIOContext['canCommitReferences']>=items=>{
         if(!eligible(items))return false;
         // The batch planner validates its bounded metadata edit with verifyPlan before returning.

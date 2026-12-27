@@ -104,9 +104,11 @@ export function planEnsureNodeIds(m:Model, requests:readonly NodeIdentityRequest
     const s=inspect(m), wanted=new Map(s.byIndex), used=new Map(s.byId), targets=new Set<number>();
     if (!Array.isArray(requests) || !requests.length || requests.length>m.flat.length) fail('invalid-request');
     const rows=new Map<number,string[]>(), extra:string[]=[];
-    for (const req of requests) {
-      if (!req || !Number.isInteger(req.index) || !m.flat[req.index] || targets.has(req.index)) fail('invalid-request');
-      const i=req.index, path=m.flat[i].path;
+    for (const raw of requests as readonly unknown[]) {
+      const req = raw as { index?: unknown; id?: unknown } | null | undefined;
+      const index = req?.index;
+      if (!req || typeof index !== 'number' || !Number.isInteger(index) || !m.flat[index] || targets.has(index)) fail('invalid-request');
+      const i=index, path=m.flat[i].path;
       targets.add(i);
       const proposed=req.id===undefined ? undefined : uuid(req.id);
       if (proposed!==undefined) {

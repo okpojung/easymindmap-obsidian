@@ -143,7 +143,7 @@ export function planOriginalTemplate(m: Model, template: OriginalTemplate): Plan
     const settings: Record<string, unknown> = { ...tpl.settings };
     // Known settings replace, while unknown future metadata remains owned by the note.
     for (const key of ['levelFonts','levelShapes','levelLayouts']) if (!(key in settings)) settings[key] = [];
-    const prefs: Partial<MapPreferences> = { settings: settings as MapSettings, template: template.id };
+    const prefs: Partial<MapPreferences> = { settings, template: template.id };
     const lt = template.editor?.layoutType ?? tpl.root.layoutType;
     if (lt) prefs.layout = lt;
     if (template.editor?.spacingX !== undefined) prefs.spacingX = template.editor.spacingX;

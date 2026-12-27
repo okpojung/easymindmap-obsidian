@@ -8,6 +8,7 @@ import {collectSearchHits} from '../../vendor/emm-ui/utils/mapSearch';
 import {optionId,SearchField,SearchResults} from '../../vendor/emm-ui/components/left-sidebar/SearchResults';
 import {I} from '../../vendor/emm-ui/components/icons';
 import {TooltipIconBtn} from '../../vendor/emm-chrome/Tooltip';
+import {imeKeydown} from '../ime';
 import {useChromeHost} from './context';
 export interface MapSearchContext{map:SampleMap;selectedId:string|null;documentKey:string;onChoose(id:string):void;onClear?():void;}
 export function MapSearch({t,context,narrow,host}:{t:ThemeTokens;context:MapSearchContext;narrow:boolean;host:HTMLElement}){
@@ -23,8 +24,7 @@ export function MapSearch({t,context,narrow,host}:{t:ThemeTokens;context:MapSear
  useLayoutEffect(()=>{if(open&&scroll.current)scroll.current.scrollTop=scrollTop.current;if(open&&narrow)input.current?.focus();},[open,narrow]);
  const change=(value:string)=>{setQuery(value);setActive(-1);scrollTop.current=0;setOpen(true);if(!value.trim())context.onClear?.();};
  const choose=(id:string)=>{if(!collectSearchHits(context.map,query).some(r=>r.id===id))return;setOpen(false);setActive(-1);input.current?.blur();context.onChoose(id);};
- // eslint-disable-next-line @typescript-eslint/no-deprecated -- keyCode 229 catches IME keydown events that isComposing misses on some platforms
- const keyDown=(e:ReactKeyboardEvent<HTMLInputElement>)=>{if(e.nativeEvent.isComposing||e.keyCode===229)return;if(e.key==='Escape'){e.preventDefault();e.stopPropagation();setOpen(false);setActive(-1);return;}if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();e.stopPropagation();setOpen(true);const n=results.length;if(n){const next=active<0?(e.key==='ArrowDown'?0:n-1):(active+(e.key==='ArrowDown'?1:-1)+n)%n;setActive(next);win.requestAnimationFrame(()=>doc.getElementById(optionId(listId,results[next].id))?.scrollIntoView({block:'nearest'}));}}if(e.key==='Enter'&&open&&results.length){e.preventDefault();e.stopPropagation();choose(results[Math.max(0,active)]?.id??results[0].id);}};
+ const keyDown=(e:ReactKeyboardEvent<HTMLInputElement>)=>{if(imeKeydown(e.nativeEvent))return;if(e.key==='Escape'){e.preventDefault();e.stopPropagation();setOpen(false);setActive(-1);return;}if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();e.stopPropagation();setOpen(true);const n=results.length;if(n){const next=active<0?(e.key==='ArrowDown'?0:n-1):(active+(e.key==='ArrowDown'?1:-1)+n)%n;setActive(next);win.requestAnimationFrame(()=>doc.getElementById(optionId(listId,results[next].id))?.scrollIntoView({block:'nearest'}));}}if(e.key==='Enter'&&open&&results.length){e.preventDefault();e.stopPropagation();choose(results[Math.max(0,active)]?.id??results[0].id);}};
  const field=<SearchField t={t} inputRef={input} query={query} onChange={change} onFocus={()=>setOpen(true)} onKeyDown={keyDown} listId={listId} expanded={open&&!!query.trim()} activeId={open&&active>=0&&results[active]?optionId(listId,results[active].id):undefined} testId={narrow?'map-search-panel-input':'map-search-input'}/>;
  return <div ref={root} data-testid="map-search-header" data-emm-owner={listId} className={narrow?'emm-map-search narrow':'emm-map-search'} onBlur={e=>{const target=e.relatedTarget as Node|null;if(target&&!root.current?.contains(target)&&!popup.current?.contains(target))setOpen(false);}}>
  {narrow?<TooltipIconBtn t={t} title={lang==='ko'?'검색':'Search'} testId="mobile-search-toggle" active={open} onClick={()=>setOpen(v=>!v)}><I.Search size={20}/></TooltipIconBtn>:field}

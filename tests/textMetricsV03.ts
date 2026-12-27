@@ -8,7 +8,7 @@ const context={font:'',measureText(s:string){
  fonts.push(this.font);const size=Number(this.font.match(/([\d.]+)px/)?.[1]||14),width=Array.from(s).length*size*(this.font.includes('HostWide') ? .9 : .65),italic=this.font.startsWith('italic ');
  return {width,fontBoundingBoxAscent:Math.ceil(size*1.07),fontBoundingBoxDescent:Math.ceil(size*.31),actualBoundingBoxAscent:size,actualBoundingBoxDescent:size*.2,actualBoundingBoxLeft:italic?size*.2:0,actualBoundingBoxRight:width+(italic?size*.3:0)};
 }};
-Object.defineProperty(globalThis,'document',{configurable:true,writable:true,value:{createElement:()=>({getContext:()=>context})}});
+Object.defineProperty(globalThis,'document',{configurable:true,writable:true,value:{createElement:()=>({getContext:()=>context}),createElementNS:()=>({getContext:()=>context})}});
 try{
  setMeasurementDefaultFont('HostWide');const host=measureTextMetricsPx('host family',24);ok(fonts[fonts.length-1]?.includes('HostWide'),'host fallback used');
  const explicit=measureTextMetricsPx('host family',24,{family:'Explicit'});ok(explicit.width<host.width,'explicit family wins');

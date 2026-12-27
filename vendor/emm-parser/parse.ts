@@ -901,6 +901,7 @@ export function parseMarkdownToMap(
       .map((src) => ({ src, w: 0, h: 0, afterLine: 0 })),
   ];
 
+  const rootSrcLine = (firstRoot as { _srcLine?: number })._srcLine; // [obsidian-plugin patch]
   return {
     title,
     root: {
@@ -908,7 +909,7 @@ export function parseMarkdownToMap(
       text: rootText || title,
       colorKey: 'root',
       side: 'center',
-      ...((firstRoot as { _srcLine?: number })._srcLine !== undefined ? { _srcLine: (firstRoot as { _srcLine?: number })._srcLine } : {}), // [obsidian-plugin patch]
+      ...(rootSrcLine !== undefined ? { _srcLine: rootSrcLine } : {}), // [obsidian-plugin patch]
       ...(firstRoot.links?.length ? { links: firstRoot.links } : {}),
       ...(first.rootNotes.length ? { notes: first.rootNotes } : {}),
       ...(first.rootAttachments.length ? { attachments: first.rootAttachments } : {}),

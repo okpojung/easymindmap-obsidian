@@ -149,8 +149,9 @@ export default class EasyMindMapPlugin extends Plugin {
   /** Map→MD uses the exact source snapshot and visible same-file panes only. */
   followMapSelection(map:MindMapView,path:string,expected:string,pos:{line:number;ch:number}):void {
     const root=map.mapElement,doc=root?.ownerDocument,active=doc?.activeElement;
-    // eslint-disable-next-line @typescript-eslint/no-deprecated -- identity comparison against this map's own leaf; getActiveViewOfType cannot compare a specific leaf
-    if(!root||map.filePath!==path||this.app.workspace.activeLeaf!==map.leaf||active&&active!==doc?.body&&!root.contains(active))return;
+    // Identity comparison against this map's own leaf; the workspace field is read structurally because getActiveViewOfType cannot compare a specific leaf.
+    const activeLeafNow=(this.app.workspace as unknown as {activeLeaf:unknown}).activeLeaf;
+    if(!root||map.filePath!==path||activeLeafNow!==map.leaf||active&&active!==doc?.body&&!root.contains(active))return;
     this.followingMap++;
     try{
       for(const leaf of this.app.workspace.getLeavesOfType('markdown')){

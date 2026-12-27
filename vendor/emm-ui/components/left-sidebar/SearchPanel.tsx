@@ -147,7 +147,7 @@ export function SearchPanel({ t }: { t: ThemeTokens }) {
             // 또렷하게 보이도록 (2026-08-05 보고)
             ['--row-hover' as string]: t.primarySoft,
             ['--row-hover-bd' as string]: t.primaryBorder,
-          } as CSSProperties}>
+          }}>
           <div style={{
             fontSize: 13, fontWeight: 500, color: t.text, marginBottom: 2,
             overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',

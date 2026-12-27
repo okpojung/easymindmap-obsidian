@@ -84,4 +84,4 @@ window.emmHarness = {
   ctl,
   text: () => left.value,
   setText: (t: string) => { left.value = t; ctl.setText(t); },
-} as never;
+};
