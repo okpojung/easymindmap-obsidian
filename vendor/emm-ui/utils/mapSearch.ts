@@ -22,7 +22,7 @@ export function collectSearchHits(map: SampleMap, query: string): SearchHit[] {
     }
   };
   for (const c of mapCenters(map)) {
-    const kinds = matchKinds(c.root as MindNode, q);
+    const kinds = matchKinds(c.root, q);
     if (kinds.length) out.push({ id: c.root.id, title: c.root.text, path: '', kinds });
     walk(c.branches, [flattenNodeText(c.root.text)]);
   }

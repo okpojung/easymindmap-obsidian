@@ -19,7 +19,6 @@ import { fillPanel } from './panels';
 import { readPreferences, effectiveLayout, PREFERENCE_LAYOUTS, type MapPreferences } from './preferences';
 import { setLevelFontConfig, setLevelShapeConfig } from '@/editor/node-renderer/sizeNodeForText';
 import { type MapTemplate } from './templates';
-import { parseOutlineInput, calendarOutline } from './creation';
 import type { OutlineItem } from './extendedEdits';
 import { nodeShape } from './shapes';
 import { resolveNodeStyle } from './styleRendering';
@@ -39,6 +38,7 @@ import type {HistoryPanelProps} from './emm-ui/history-panel-types';
 import { mountHistoryPanel, mountResourcePanel, mountNoteTagPanel, mountVariablePanel, ORIGINAL_THEMES, mountOriginalPanel, mountOriginalSearch, type OriginalPanelCallbacks, type OriginalPanelContext, type OriginalPanelMount, type OriginalTemplate } from './emm-ui';
 import { mountOriginalIndicators, type OriginalIndicatorsMount } from './emm-indicators';
 import { mountOriginalCreationDialog } from './emm-ui/creation-dialogs';
+import { createIn } from './domFactory';
 import {mountOriginalTableDialog} from './emm-ui/table-dialog';
 import {mountOriginalCodeDialog} from './emm-ui/code-dialog';
 import type {AttachmentTarget} from './emm-chrome/AttachmentMenu';
@@ -159,7 +159,7 @@ function svg<K extends keyof SVGElementTagNameMap>(tag: K, attrs: Record<string,
 }
 
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls: string, parent?: HTMLElement, text?: string): HTMLElementTagNameMap[K] {
-  const e = (parent?.ownerDocument??document).createElement(tag);
+  const e = createIn(parent?.ownerDocument??document, tag);
   if (cls) e.className = cls;
   if (text !== undefined) e.textContent = text;
   if (parent) parent.appendChild(e);
@@ -186,13 +186,14 @@ export function layoutModel(m: Model, layout: LayoutType, revealPath: string | n
     const core = nodeStyleToCoreStyle(st ?? {});
     f.node.style = core.style;
     f.node.textAlign = core.textAlign;
-    if ((st as any)?.side) (f.node as any).side = (st as any).side;
+    const side=(st as {side?:unknown}|undefined)?.side;
+    if (side==='left'||side==='right') (f.node as {side?:'left'|'right'}).side = side;
     if (st?.collapsed && f.children.length && !revealAncestors.has(f.idx)) f.node.collapsed = true;
     else delete f.node.collapsed;
   }
   // Legacy coordinates remain in the Markdown settings but never drive this host's layout.
-  (m.map as any).canvasMode = 'mindmap';
-  delete (m.map as any).rootPos;
+  (m.map as {canvasMode?:string}).canvasMode = 'mindmap';
+  delete (m.map as {rootPos?:unknown}).rootPos;
   for (const c of m.map.centers ?? []) delete c.pos;
   try { return computeLayout(m.map, layout, 0, 0, { x: prefs.spacingX, y: prefs.spacingY }); }
   finally { setLevelFontConfig(); setLevelShapeConfig(); setMeasurementDefaultFont(); }
@@ -424,7 +425,7 @@ export class MapRenderer {
     this.chrome.update({ minimap:m&&this.input.layout!=='kanban'&&vr?{open:this.minimapOpen,nodes:this.minimapOpen?this.minimapNodes:[],...coreViewport(vr.width,vr.height,this.tx,this.ty,this.scale)}:undefined, total: m?.flat.length ?? 0, visible: this.input.layout === 'kanban' ? this.board?.querySelectorAll('[data-i]').length ?? 0 : this.laid.size,
       layout: label ? (this.opts.lang === 'ko' ? label.ko : label.en) : layout,
       scope: this.multiple ? (this.opts.lang==='ko'?`선택 ${this.indices().length}개`:`${this.indices().length} selected`) : i === null || !m ? (this.opts.lang === 'ko' ? '맵 전체' : 'Whole map') : `${this.opts.lang === 'ko' ? '선택' : 'Selected'}: ${displayText(m.flat[i]?.node.text ?? '').slice(0,32)}`,
-      search:m?{map:m.map as OriginalPanelContext['map'],selectedId:i===null?null:m.flat[i]?.node.id??null,documentKey:this.ev.documentKey?.()??m.title,onChoose:(id:string)=>{if(this.input.model===m)this.chooseSearchResult(id);},onClear:()=>{this.searchRevealPath=null;this.render(this.input);}}:undefined,
+      search:m?{map:m.map,selectedId:i===null?null:m.flat[i]?.node.id??null,documentKey:this.ev.documentKey?.()??m.title,onChoose:(id:string)=>{if(this.input.model===m)this.chooseSearchResult(id);},onClear:()=>{this.searchRevealPath=null;this.render(this.input);}}:undefined,
       attachmentTarget:m&&i!==null?{source:m,nodeId:m.flat[i].node.id,documentKey:this.ev.documentKey?.()??m.title}:null,canAttachFiles:this.ev.resources?.capabilities().files??false,canCreateMd:this.ev.resources?.capabilities().newMd??false,
       sessionVersion:this.ev.historyVersion?.()??null,
       documentTitle:m?.title,selectionIsCenter:i!==null&&!!m&&m.flat[i]?.parent<0,fullscreen:!!this.fullscreenPlaceholder,focusActive:!!this.focusView,
@@ -467,11 +468,11 @@ export class MapRenderer {
   private originalContext(): OriginalPanelContext {
     const m = this.input.model!;
     const prefs = readPreferences(m);
-    const templates: OriginalTemplate[] = (this.opts.templates?.() ?? []).filter(t => t.user).map(t => (t as any).original ?? ({
-      id:t.id,name:t.name,desc:t.desc,map:{title:t.name,root:{id:'root',text:t.name},branches:[],settings:t.preferences.settings},
+    const templates: OriginalTemplate[] = (this.opts.templates?.() ?? []).filter(t => t.user).map(t => t.original ?? ({
+      id:t.id,name:t.name,desc:t.desc,map:{title:t.name,root:{id:'root',text:t.name} as OriginalTemplate['map']['root'],branches:[],settings:t.preferences.settings},
       editor:{layoutType:t.preferences.layout ?? t.layout,spacingX:t.preferences.spacingX ?? 1,spacingY:t.preferences.spacingY ?? 1},
     }));
-    return { map:m.map as unknown as OriginalPanelContext['map'], selectedId:this.input.selected === null || (this.multiple && this.panelKey==='icon') ? null : m.flat[this.input.selected]?.node.id ?? null,
+    return { map:m.map, selectedId:this.input.selected === null || (this.multiple && this.panelKey==='icon') ? null : m.flat[this.input.selected]?.node.id ?? null,
       multiSelectedIds:this.multiple?this.indices().map(i=>m.flat[i].node.id):[],
       prefs:{layoutType:this.input.layout,spacingX:prefs.spacingX,spacingY:prefs.spacingY,theme:this.isDark()?'dark':'light'},
       readOnly:this.input.readOnly,templates,callbacks:this.opts.originalCallbacks! };
@@ -728,7 +729,7 @@ export class MapRenderer {
       // Host colors differ from Core's theme palette; project the actual paint only.
       this.minimapNodes.push({...n,style:{...n.style,fillColor:st?.fillColor&&st.fillColor!=='transparent'?resolved.fill:resolved.borderColor}});
       const paint = {...attrs,fill:resolved.fill,stroke:resolved.borderColor,'fill-opacity':resolved.fillOpacity,'stroke-width':resolved.strokeWidth};
-      delete (paint as any).class;
+      delete (paint as {class?:unknown}).class;
       const body = nodeShape(g, shape, x, y, n.w, n.h, paint,{depth:n.depth,borderStyle:resolved.borderStyle});
       body.classList.add('emm-shape-body');
       if(shape==='none') svg('path',{d:`M ${x} ${y+n.h} H ${x+n.w}`,stroke:resolved.borderColor,'stroke-width':resolved.strokeWidth,fill:'none'},g);
@@ -866,6 +867,7 @@ export class MapRenderer {
     };
     inp.addEventListener('keydown', (e) => {
       e.stopPropagation();
+      // eslint-disable-next-line @typescript-eslint/no-deprecated -- keyCode 229 catches IME keydown events that isComposing misses on some platforms
       if (e.isComposing || e.keyCode === 229) return;
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); commit(true); this.ev.save?.(); }
       else if (e.key === 'Enter') { e.preventDefault(); commit(true); }
@@ -990,6 +992,7 @@ export class MapRenderer {
 
   // ── 키보드 ───────────────────────────────────────────────────────────
   private onKey(e: KeyboardEvent): void {
+    // eslint-disable-next-line @typescript-eslint/no-deprecated -- keyCode 229 catches IME keydown events that isComposing misses on some platforms
     if (this.editor || e.isComposing || e.keyCode === 229) return;
     const target=e.target as Element;
     if(e.key!=='Escape'&&target.closest('input,textarea,select,button,[contenteditable="true"]'))return;
@@ -1121,7 +1124,7 @@ export class MapRenderer {
   }
 
   fit(): void {
-    if(this.board){this.scale=1;(this.board.style as any).zoom='1';this.updateChrome();return;}
+    if(this.board){this.scale=1;this.board.style.setProperty('zoom','1');this.updateChrome();return;}
     if (!this.lastBox) return;
     const rect = this.svgEl.getBoundingClientRect();
     if (rect.width < 10 || rect.height < 10) return;
@@ -1254,10 +1257,4 @@ export function edgePath(f: LaidOutNode, t: LaidOutNode, mapLayout: string): str
   return outlinePath(f, t);
 }
 
-function tint(hex: string): string {
-  const m = /^#([0-9a-f]{6})$/i.exec(hex);
-  if (!m) return hex;
-  const v = parseInt(m[1], 16);
-  const mix = (c: number) => Math.round(c + (255 - c) * 0.86);
-  return `rgb(${mix((v >> 16) & 255)},${mix((v >> 8) & 255)},${mix(v & 255)})`;
-}
+// (an unused colour-tint helper was removed in the 0.1.5 lint cleanup)

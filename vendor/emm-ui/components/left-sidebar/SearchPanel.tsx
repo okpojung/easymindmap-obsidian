@@ -75,7 +75,7 @@ export function searchCurrentMap(map: SampleMap, query: string): SearchHit[] {
     // 중심주제마다 — 루트 포함, 경로는 그 중심의 이름에서 (2026-09-16, 3단계)
     // 중심 루트도 가지와 같은 기준(노드·태그·노트·링크)으로 맞춘다
     for (const c of mapCenters(map)) {
-      const kinds = matchKinds(c.root as MindNode, q.toLowerCase());
+      const kinds = matchKinds(c.root, q.toLowerCase());
       if (kinds.length) out.push({ id: c.root.id, title: c.root.text, path: '', kinds });
       searchMap(c.branches, q, [c.root.text], out);
     }

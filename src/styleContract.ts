@@ -86,6 +86,7 @@ export function coreStyleToNodeStyle(style: CoreStyleV03, textAlign?: NodeStyle[
   if (own(style, 'shapeType') && (style.shapeType === undefined || STYLE_SHAPES.includes(style.shapeType))) out.shape = style.shapeType;
   if (own(style, 'textColor') && (style.textColor === undefined || isHexColor(style.textColor))) out.textColor = style.textColor;
   if (own(style, 'fontSize') && (style.fontSize === undefined || (Number.isFinite(style.fontSize) && style.fontSize >= 8 && style.fontSize <= 72))) out.fontSize = style.fontSize;
+// eslint-disable-next-line no-control-regex -- rejects control characters and CSS injection in font family names
   if (own(style, 'fontFamily') && (style.fontFamily === undefined || (typeof style.fontFamily === 'string' && style.fontFamily.length <= 200 && !/[\x00-\x1f;{}<>]/.test(style.fontFamily) && !/url\s*\(/i.test(style.fontFamily)))) out.fontFamily = style.fontFamily;
   if (arguments.length > 1 && (textAlign === undefined || ['left', 'center', 'right'].includes(textAlign))) out.align = textAlign;
   return out;

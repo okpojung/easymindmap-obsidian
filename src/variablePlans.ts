@@ -57,11 +57,11 @@ function list(v: unknown): VariableDefinition[] {
 function payload(raw: string): {defs: VariableDefinition[]; length: number} {
   if (!raw.startsWith('[')) fail();
   const stack: (Set<string> | null)[] = [];
-  const tokens = /"(?:\\.|[^"\\])*"|[\[\]{}]/g;
+  const tokens = /"(?:\\.|[^"\\])*"|[[\]{}]/g;
   // Bound the tokenizer even for an unclosed, oversize field.
   const head = raw.slice(0, VARIABLE_LIMITS.bytes + 1);
   for (const hit of head.matchAll(tokens)) {
-    const tok = hit[0], end = hit.index! + tok.length;
+    const tok = hit[0], end = hit.index + tok.length;
     if (tok === '[' || tok === '{') {
       if (stack.length >= 2) fail(); // only [ {scalar fields}, ... ]
       stack.push(tok === '[' ? null : new Set());
@@ -133,7 +133,7 @@ function usage(m: Model, defs: VariableDefinition[]): Map<string, VariableUsage>
     // identifiers. Never evaluate expressions, including malformed ones.
     for (const t of source.matchAll(/"(?:[^"]|"")*"|(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?|[A-Za-z_가-힣][A-Za-z0-9_.가-힣]*/g)) {
       const name = t[0];
-      if (!/^[A-Za-z_가-힣]/.test(name) || /^(TRUE|FALSE)$/i.test(name) || name === v.name || /^\s*\(/.test(source.slice(t.index! + name.length))) continue;
+      if (!/^[A-Za-z_가-힣]/.test(name) || /^(TRUE|FALSE)$/i.test(name) || name === v.name || /^\s*\(/.test(source.slice(t.index + name.length))) continue;
       refs.add(name);
     }
     for (const name of refs) get(name).formulas.push(v.name);

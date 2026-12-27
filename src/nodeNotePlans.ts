@@ -73,6 +73,7 @@ function inspect(m:Model,i:number) {
   return {spans,pad,last,declarationAt};
 }
 function render(n:NodeNote,pad:string,nl:string):string {
+  // eslint-disable-next-line no-control-regex -- rejects control characters in note text
   if (!n || typeof n.text!=='string' || !n.text.trim() || n.text.length>100000 || /[\r\x00-\x08\x0b\x0c\x0e-\x1f\x7f\u2028\u2029]/.test(n.text)) invalid();
   const allowed=['type','text',...(n.type==='code_block'?['lang']:n.type==='checklist'?['checked']:[])];
   if (!Object.keys(n).every(k=>allowed.includes(k)) || !Object.prototype.hasOwnProperty.call(n,'type') || !Object.prototype.hasOwnProperty.call(n,'text')) invalid();
@@ -90,7 +91,7 @@ function render(n:NodeNote,pad:string,nl:string):string {
       const width=cells(rows[0]).length;
       if (width<2 || rows.some(r=>cells(r).length!==width || !r.trim())) invalid();
       lines=rows.map(r=>pad+'| '+r+' |');
-      if (!rows[1] || !/^[ :|\-]+$/.test(rows[1])) lines.splice(1,0,pad+'|'+Array(width).fill('---').join('|')+'|');
+      if (!rows[1] || !/^[ :|-]+$/.test(rows[1])) lines.splice(1,0,pad+'|'+Array(width).fill('---').join('|')+'|');
       break;
     }
     default:return invalid();

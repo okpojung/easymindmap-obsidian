@@ -25,9 +25,9 @@ export interface VariablesPanelProps {
   selectedNodeId: string | null;
   readOnlyInfo: { dashboard?: boolean; viewer?: boolean } | null;
   valueView: boolean;
-  onValueViewChange(value: boolean): void;
-  onSetVariables(next: MapVariable[]): Promise<boolean>;
-  onRenameVariable?(oldName: string, next: MapVariable): Promise<boolean>;
-  onSelectNode(id: string): void;
-  onCenterNode(id: string): void;
+  onValueViewChange: (value: boolean) => void;
+  onSetVariables: (next: MapVariable[]) => Promise<boolean>;
+  onRenameVariable?: (oldName: string, next: MapVariable) => Promise<boolean>;
+  onSelectNode: (id: string) => void;
+  onCenterNode: (id: string) => void;
 }

@@ -95,7 +95,7 @@ export function NodeIndicators({
     // 루트는 자식 추가만 — 자식이 자라는 방향(들)에 + 표시
     const sides = rootChildSides ?? ['right'];
     mapping = sides.map((s) => ({
-      dir: s as Dir,
+      dir: s,
       action: s === 'left' ? ('child-left' as const) : ('child' as const),
     }));
   } else if (node.side === 'left') {

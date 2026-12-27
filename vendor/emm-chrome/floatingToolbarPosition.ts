@@ -13,9 +13,11 @@ export function clampToolbarPosition(position: ToolbarPoint, toolbar: ToolbarSiz
 export function readToolbarPreference(raw: string | null): ToolbarPreference {
   const fallback = { position: null, pinned: false, collapsed: false };
   try {
-    const value = JSON.parse(raw ?? 'null');
+    const value: unknown = JSON.parse(raw ?? 'null');
     if (!value || typeof value !== 'object') return fallback;
-    const p = value.position;
-    return { position: p && Number.isFinite(p.x) && Number.isFinite(p.y) ? { x: p.x, y: p.y } : null, pinned: value.pinned === true, collapsed: value.collapsed === true };
+    const v = value as { position?: unknown; pinned?: unknown; collapsed?: unknown };
+    const p = v.position as { x?: unknown; y?: unknown } | null | undefined;
+    const position = p && typeof p.x === 'number' && Number.isFinite(p.x) && typeof p.y === 'number' && Number.isFinite(p.y) ? { x: p.x, y: p.y } : null;
+    return { position, pinned: v.pinned === true, collapsed: v.collapsed === true };
   } catch { return fallback; }
 }

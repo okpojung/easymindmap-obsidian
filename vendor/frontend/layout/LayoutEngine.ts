@@ -208,7 +208,7 @@ function computeCenterLayout(
   ];
 
   const rootW = rootSize.w;
-  const branches = pruneCollapsed(rawBranches) as SampleBranch[];
+  const branches = pruneCollapsed(rawBranches);
 
   switch (activeLayoutType) {
     case 'tree-right':

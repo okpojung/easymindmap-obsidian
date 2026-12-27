@@ -64,7 +64,7 @@ function plainRename(text:string,old:string,name:string):string|null {
   // Prove plain token ownership. Do not rewrite a Markdown label, URL, wiki link,
   // block ID, escaped token, code/HTML element or note syntax masquerading as text.
   const plain=text.replace(/\[&[A-Za-z_가-힣][A-Za-z0-9_.가-힣]{0,39}\]/g,'');
-  return /[\[\]<>`\\|^]|!|%%|:\/\/|~~~|^\s*>/m.test(plain)||/\]\s*[:(]/.test(text)?null:next;
+  return /[[\]<>`\\|^]|!|%%|:\/\/|~~~|^\s*>/m.test(plain)||/\]\s*[:(]/.test(text)?null:next;
 }
 function renameUses(ch:Chain,old:string,def:Def){
   for(let i=0;i<ch.m.flat.length;i++){

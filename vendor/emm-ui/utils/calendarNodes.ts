@@ -50,7 +50,7 @@ export function parseYearMonthText(text: string): YearMonth {
     if (validYear(y) && validMonth(mo)) return { year: y, month: mo };
   }
   // 년/월 (구분자 · 뒤에 일(日)이 더 붙으면 날짜라 보고 년월만 읽는다)
-  m = t.match(/(?<!\d)(\d{4}|\d{2})\s*[\/.\-]\s*(\d{1,2})(?!\d)/);
+  m = t.match(/(?<!\d)(\d{4}|\d{2})\s*[/.-]\s*(\d{1,2})(?!\d)/);
   if (m) {
     const y = toYear(m[1]), mo = Number(m[2]);
     if (validYear(y) && validMonth(mo)) return { year: y, month: mo };

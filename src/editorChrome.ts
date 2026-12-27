@@ -7,22 +7,23 @@ import type { AttachmentTarget } from './emm-chrome/AttachmentMenu';
 import type { MapSearchContext } from './emm-chrome/MapSearch';
 import { ChromeHostContext } from './emm-chrome/context';
 import { ORIGINAL_THEMES } from './emm-ui';
+import { createIn } from './domFactory';
 export type PanelKey = 'layout' | 'templates' | 'settings' | 'style' | 'note' | 'help' | 'outline' | 'icon' | 'variables' | 'tag' | 'link' | 'attach' | 'md' | 'history' | 'mapLinks';
 export interface ChromeActions {
- undo():void; redo():void; save():void; add(anchor:HTMLElement):void;
- rename():void; remove():void; fold(collapsed:boolean):void;
- panel(key:PanelKey):void; view(mode:'map'|'split'|'outline'):void;
- theme():void; pan(active:boolean):void; focus():void; fit():void;
- zoom(factor:number):void; fullscreen():void;
- minimap?():void; minimapPan?(x:number,y:number):void;
- addCenter?():void; promoteCenter?():void; mergeCenters?():void;
- search?():void; copyStyle?():void; pasteStyle?():void;
- attachmentOpen?():void;
- attachmentNote?(target:AttachmentTarget,type:'paragraph'|'code_block'|'table',size?:{rows:number;cols:number}):Promise<boolean>;
+ undo:()=>void; redo:()=>void; save:()=>void; add:(anchor:HTMLElement)=>void;
+ rename:()=>void; remove:()=>void; fold:(collapsed:boolean)=>void;
+ panel:(key:PanelKey)=>void; view:(mode:'map'|'split'|'outline')=>void;
+ theme:()=>void; pan:(active:boolean)=>void; focus:()=>void; fit:()=>void;
+ zoom:(factor:number)=>void; fullscreen:()=>void;
+ minimap?:()=>void; minimapPan?:(x:number,y:number)=>void;
+ addCenter?:()=>void; promoteCenter?:()=>void; mergeCenters?:()=>void;
+ search?:()=>void; copyStyle?:()=>void; pasteStyle?:()=>void;
+ attachmentOpen?:()=>void;
+ attachmentNote?:(target:AttachmentTarget,type:'paragraph'|'code_block'|'table',size?:{rows:number;cols:number})=>Promise<boolean>;
  /** Core 0f7f13ca: [첨부 추가] 맨 아래 캘린더 추가… — 호스트 달력 대화상자를 연다 (쓰기는 대화상자 확인 때 한 번). */
- attachmentCalendar?(target:AttachmentTarget):void;
- attachmentFiles?(target:AttachmentTarget,files:readonly File[]):Promise<boolean>;
- attachmentNewMd?(target:AttachmentTarget):Promise<boolean>;
+ attachmentCalendar?:(target:AttachmentTarget)=>void;
+ attachmentFiles?:(target:AttachmentTarget,files:readonly File[])=>Promise<boolean>;
+ attachmentNewMd?:(target:AttachmentTarget)=>Promise<boolean>;
 }
 export interface ChromeStatus {
  minimap?:{open:boolean;nodes:LaidOutNode[];W:number;H:number;CX:number;CY:number;zoom:number;panX:number;panY:number};
@@ -55,7 +56,7 @@ export class EditorChrome {
  private status:ChromeStatus={total:0,visible:0,layout:'',scope:'',zoom:1,selected:false,readOnly:false};
  constructor(root:HTMLElement,private readonly lang:'ko'|'en',_legacyIcon:(el:HTMLElement,name:string)=>void,private readonly actions:ChromeActions){
   this.doc=root.ownerDocument;
-  const el=<K extends keyof HTMLElementTagNameMap>(tag:K,cls:string,parent:HTMLElement)=>{const e=this.doc.createElement(tag);e.className=cls;parent.appendChild(e);return e;};
+  const el=<K extends keyof HTMLElementTagNameMap>(tag:K,cls:string,parent:HTMLElement)=>{const e=createIn(this.doc,tag);e.className=cls;parent.appendChild(e);return e;};
   this.shell=el('div','emm-chrome emm-original-chrome',root);this.shell.dataset.view='map';this.shell.dataset.panelOpen='false';
   const top=el('div','emm-chrome-top',this.shell),stage=el('div','emm-chrome-stage',this.shell),rail=el('div','emm-chrome-rail',stage),viewport=el('div','emm-chrome-viewport',stage);
   top.setAttribute('aria-label',lang==='ko'?'편집기 메뉴':'Editor menus');rail.setAttribute('aria-label',lang==='ko'?'맵 패널':'Map panels');

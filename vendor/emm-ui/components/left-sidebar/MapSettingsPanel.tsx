@@ -43,24 +43,24 @@ const FONT_FAMILIES: { labelKey: string; css: string }[] = [
 //  레이아웃 탭의 rootOnly 규칙과 동일 — 08-layout.md §6.3.1)
 const LEVEL_LAYOUTS: { key: LayoutType | ''; labelKey: string }[] = [
   { key: '',                    labelKey: 'panel.settings.layout.inherit' },
-  { key: 'radial-right' as LayoutType,       labelKey: 'panel.settings.layout.radialRight' },
-  { key: 'tree-right' as LayoutType,         labelKey: 'panel.settings.layout.treeRight' },
-  { key: 'hierarchy-right' as LayoutType,    labelKey: 'panel.settings.layout.hierarchyRight' },
-  { key: 'process-tree-right' as LayoutType, labelKey: 'panel.settings.layout.processTreeRight' },
+  { key: 'radial-right',       labelKey: 'panel.settings.layout.radialRight' },
+  { key: 'tree-right',         labelKey: 'panel.settings.layout.treeRight' },
+  { key: 'hierarchy-right',    labelKey: 'panel.settings.layout.hierarchyRight' },
+  { key: 'process-tree-right', labelKey: 'panel.settings.layout.processTreeRight' },
 ];
 
 const LAYOUT_LEVEL_LABELS = ['panel.settings.level2', 'panel.settings.level3', 'panel.settings.level4', 'panel.settings.level5'];
 
 // 1레벨(중심) = 맵 전체 레이아웃 — 레이아웃 탭과 동일한 선택지
 const ROOT_LAYOUTS: { key: LayoutType; labelKey: string }[] = [
-  { key: 'radial-bidirectional' as LayoutType, labelKey: 'panel.settings.layout.radialBoth' },
-  { key: 'radial-right' as LayoutType,         labelKey: 'panel.settings.layout.radialRight' },
-  { key: 'tree-right' as LayoutType,           labelKey: 'panel.settings.layout.treeRight' },
-  { key: 'tree-down' as LayoutType,            labelKey: 'panel.settings.layout.treeDown' },
-  { key: 'hierarchy-right' as LayoutType,      labelKey: 'panel.settings.layout.hierarchyRight' },
-  { key: 'process-tree-right' as LayoutType,   labelKey: 'panel.settings.layout.processTreeRight' },
-  { key: 'timeline' as LayoutType,             labelKey: 'panel.settings.layout.timeline' },
-  { key: 'timeline-center' as LayoutType,      labelKey: 'panel.settings.layout.timelineCenter' },
+  { key: 'radial-bidirectional', labelKey: 'panel.settings.layout.radialBoth' },
+  { key: 'radial-right',         labelKey: 'panel.settings.layout.radialRight' },
+  { key: 'tree-right',           labelKey: 'panel.settings.layout.treeRight' },
+  { key: 'tree-down',            labelKey: 'panel.settings.layout.treeDown' },
+  { key: 'hierarchy-right',      labelKey: 'panel.settings.layout.hierarchyRight' },
+  { key: 'process-tree-right',   labelKey: 'panel.settings.layout.processTreeRight' },
+  { key: 'timeline',             labelKey: 'panel.settings.layout.timeline' },
+  { key: 'timeline-center',      labelKey: 'panel.settings.layout.timelineCenter' },
 ];
 
 // 텍스트 맞춤 선택지 — '' = 기본(중앙)

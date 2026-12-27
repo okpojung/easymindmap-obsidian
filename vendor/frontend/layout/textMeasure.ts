@@ -16,6 +16,7 @@ export function measureTextMetricsPx(text:string,fontSize:number,opts:MeasureOpt
  const family=opts.family&&opts.family!=='inherit'?opts.family:hostDefaultFamily||APP_FONT;
  const weight=opts.weight??(opts.bold?700:500),font=`${opts.italic?'italic ':''}${weight} ${fontSize}px ${family}`,key=font+'\u0001'+text;
  const hit=metricsCache.get(key);if(hit)return hit;
+ // eslint-disable-next-line obsidianmd/prefer-create-el -- detached measurement canvas; this shared layout library also runs where Obsidian's createEl helpers do not exist
  if(!ctx&&typeof document!=='undefined')ctx=document.createElement('canvas').getContext('2d');
  if(!ctx)return {width:Array.from(text).length*fontSize*.6,ascent:fontSize*.8,descent:fontSize*.2,leftOverhang:0,rightOverhang:0};
  if(ctxFont!==font){ctx.font=font;ctxFont=font;}

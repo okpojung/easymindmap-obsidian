@@ -29,29 +29,29 @@ import { layoutTimeline, layoutTimelineCenter } from './TimelineStrategy';
  * 고를 수 없는데 문서로는 적히는" 값이 다시 생긴다.
  */
 export const SUBTREE_SUPPORTED = new Set<LayoutType>([
-  'radial-right' as LayoutType,
-  'radial-left' as LayoutType,
-  'radial-bidirectional' as LayoutType,
-  'tree-right' as LayoutType,
-  'tree-down' as LayoutType,
-  'hierarchy-right' as LayoutType,
-  'process-tree-right' as LayoutType,
+  'radial-right',
+  'radial-left',
+  'radial-bidirectional',
+  'tree-right',
+  'tree-down',
+  'hierarchy-right',
+  'process-tree-right',
   // 시간배치도 서브트리에 걸 수 있다 (2026-08-07 요청 — "중심 주제에서만
   // 고를 수 있던 제한을 풀어 달라"). 고른 노드가 축의 시작점이 되고,
   // 그 자식들이 오른쪽으로 시간축을 따라 늘어선다.
-  'timeline' as LayoutType,
-  'timeline-center' as LayoutType,
+  'timeline',
+  'timeline-center',
 ]);
 
 // Layouts whose direct children are arranged left → right (a wider subtree
 // pushes siblings sideways).
 const HORIZONTAL_SIBLING_PARENTS = new Set<LayoutType>([
-  'process-tree-right' as LayoutType,
-  'tree-down' as LayoutType,
+  'process-tree-right',
+  'tree-down',
   // 시간배치의 자식은 축을 따라 왼쪽→오른쪽 (2026-09-22 조사: 시간배치 안의
   // 오버라이드가 자라도 다음 주제가 밀리지 않아 겹쳤다)
-  'timeline' as LayoutType,
-  'timeline-center' as LayoutType,
+  'timeline',
+  'timeline-center',
 ]);
 
 // Layouts that stack their direct children top → bottom (a taller subtree
@@ -60,16 +60,16 @@ const HORIZONTAL_SIBLING_PARENTS = new Set<LayoutType>([
 // override subtree extending above its anchor is normal there — the upward-
 // overflow shift below must NOT apply to them.
 const RADIAL_PARENTS = new Set<LayoutType>([
-  'radial-bidirectional' as LayoutType,
-  'radial-right' as LayoutType,
-  'radial-left' as LayoutType,
+  'radial-bidirectional',
+  'radial-right',
+  'radial-left',
 ]);
 
 const VERTICAL_SIBLING_PARENTS = new Set<LayoutType>([
-  'hierarchy-right' as LayoutType,
-  'hierarchy-left' as LayoutType,
-  'tree-right' as LayoutType,
-  'tree-left' as LayoutType,
+  'hierarchy-right',
+  'hierarchy-left',
+  'tree-right',
+  'tree-left',
 ]);
 // Radial / freeform parents place children by angle/position, so the naive
 // "push everything below/right of the anchor" reflow would scramble them.
@@ -92,7 +92,7 @@ export function applyLayoutOverrides(
     // radial-bidirectional splits branches into two independent columns —
     // only SAME-SIDE siblings stack together, so filter the chain level.
     const sameSide = (b: SampleBranch) =>
-      rootEffective !== ('radial-bidirectional' as LayoutType) ||
+      rootEffective !== ('radial-bidirectional') ||
       (b.side ?? 'right') === (branches[i].side ?? 'right');
 
     walk(branches[i], rootEffective, out, null, topLevel, [
@@ -143,7 +143,7 @@ interface ChainLevel {
 function axisOf(
   effective: LayoutType, laidParent?: LaidOutNode, selfIsTimelineAnchor = false,
 ): { axis: 'x' | 'y' | null; reversed: boolean } {
-  const isTimeline = effective === ('timeline' as LayoutType) || effective === ('timeline-center' as LayoutType);
+  const isTimeline = effective === ('timeline') || effective === ('timeline-center');
   if (isTimeline) {
     // 시간배치: 축의 시작 노드(루트/오버라이드 앵커)의 자식은 축을 따라 가로,
     // 축 위 노드와 그 아래 스택의 자식은 세로 — 위쪽 가지는 **위로** 쌓인다.
@@ -186,7 +186,7 @@ function walk(
   const laidSelf = out.find((l) => l.id === node.id);
   // 이 노드 자신이 시간배치 오버라이드의 앵커면 자식은 이 노드의 축(가로)을 따른다
   const selfIsTimelineAnchor =
-    (effective === ('timeline' as LayoutType) || effective === ('timeline-center' as LayoutType)) &&
+    (effective === ('timeline') || effective === ('timeline-center')) &&
     !!node.layoutType && normalizeLayoutType(node.layoutType) === effective && effective !== parentEffective;
   for (let i = 0; i < children.length; i += 1) {
     walk(children[i], effective, out, childScope, topLevel, [
@@ -420,9 +420,9 @@ function collectBranchGroups(
 // 가지에 진행트리를 걸면 자식 행이 루트에 닿아 **위로** 들어 올려져 앵커와
 // 겹쳤다). Such a subtree clears the root sideways instead.
 const DOWNWARD_OVERRIDES = new Set<LayoutType>([
-  'process-tree-right' as LayoutType,
-  'tree-down' as LayoutType,
-  'tree-right' as LayoutType,
+  'process-tree-right',
+  'tree-down',
+  'tree-right',
 ]);
 
 function clearRootCollision(
@@ -623,7 +623,7 @@ function relayoutSubtree(
       // 자식이 부모 상자 안으로 들어갔다).
       const laidParent = out.find((l) => l.id === anchor.parent);
       const timelineParentSide =
-        parentEffective === ('timeline' as LayoutType) || parentEffective === ('timeline-center' as LayoutType) ||
+        parentEffective === ('timeline') || parentEffective === ('timeline-center') ||
         !!laidParent?._timelineRole; // 부모가 축 위 노드면 그 옆(축의 반대쪽)에 축의 시작점이 있다
       const side: 'left' | 'right' =
         anchor.side === 'left' || anchor.side === 'right'
@@ -637,7 +637,7 @@ function relayoutSubtree(
       layoutCenteredChildren(
         children, anchor.x, anchor.y, anchor.w, anchor.depth,
         node.id, side,
-        (side === 'left' ? 'radial-left' : 'radial-right') as LayoutType,
+        (side === 'left' ? 'radial-left' : 'radial-right'),
         out, node.colorKey,
       );
       break;
@@ -655,7 +655,7 @@ function relayoutSubtree(
           children, anchor.x, anchor.y, anchor.w, anchor.depth,
           node.id, out, node.colorKey, anchor.h, hierSide,
         );
-        if (hierSide === 'left') anchor.layoutType = 'hierarchy-left' as LayoutType; // 선을 왼쪽 변에
+        if (hierSide === 'left') anchor.layoutType = 'hierarchy-left'; // 선을 왼쪽 변에
       }
       break;
 
@@ -680,7 +680,7 @@ function relayoutSubtree(
     case 'timeline-center': {
       const at = {
         x: anchor.x, y: anchor.y, w: anchor.w,
-        depth: anchor.depth, id: node.id, colorKey: node.colorKey as string | undefined,
+        depth: anchor.depth, id: node.id, colorKey: node.colorKey,
       };
       // children 은 MindNode[] 지만 시간배치는 colorKey 를 읽기만 하고
       // 없으면 부모 색을 물려받는다 — SampleBranch 로 넘겨도 안전하다.
@@ -772,7 +772,7 @@ function relayoutSubtree(
       // 시간배치 부모는 자식을 축을 따라 **오른쪽**에 둔다 (side 는 위/아래) —
       // 부모 상자는 앵커의 왼쪽이므로 오른쪽 방향으로 본다.
       const timelineParent =
-        parentEffective === ('timeline' as LayoutType) || parentEffective === ('timeline-center' as LayoutType) ||
+        parentEffective === ('timeline') || parentEffective === ('timeline-center') ||
         !!anchor._timelineRole;
       const rightward = anchor.side === 'right' || (timelineParent && anchor._timelineDir !== 'left');
       const leftward = anchor.side === 'left' || (timelineParent && anchor._timelineDir === 'left');
@@ -853,7 +853,7 @@ function placeCentered(
   side: 'left' | 'right',
   tag: LayoutType,
   out: LaidOutNode[],
-  parentColorKey?: string,
+  parentColorKey?: LaidOutNode['parentColorKey'],
 ): void {
   out.push({
     ...measured.node,
@@ -870,7 +870,7 @@ function placeCentered(
     depth,
     parent,
     side,
-    parentColorKey: parentColorKey as any,
+    parentColorKey,
   });
 
   if (measured.children.length === 0) return;
@@ -915,7 +915,7 @@ function layoutCenteredChildren(
   side: 'left' | 'right',
   tag: LayoutType,
   out: LaidOutNode[],
-  parentColorKey?: string,
+  parentColorKey?: LaidOutNode['parentColorKey'],
 ): void {
   const measured = children.map((child) => measureCentered(child, anchorDepth + 1));
 
@@ -971,7 +971,7 @@ function arrangeOutlineNode(
   parentId: string,
   yRef: { value: number },
   out: LaidOutNode[],
-  parentColorKey?: string,
+  parentColorKey?: LaidOutNode['parentColorKey'],
 ): void {
   const depth = anchorDepth + relDepth;
 
@@ -986,7 +986,7 @@ function arrangeOutlineNode(
 
   out.push({
     ...node,
-    layoutType: 'tree-right' as LayoutType,
+    layoutType: 'tree-right',
     x,
     y,
     w: size.w,
@@ -999,7 +999,7 @@ function arrangeOutlineNode(
     depth,
     parent: parentId,
     side: 'right',
-    parentColorKey: parentColorKey as any,
+    parentColorKey,
   });
 
   yRef.value += size.h + OUTLINE_ROW_GAP + nodeOverhang(node);
@@ -1065,11 +1065,11 @@ function placeDown(
   depth: number,
   parentId: string,
   out: LaidOutNode[],
-  parentColorKey?: string,
+  parentColorKey?: LaidOutNode['parentColorKey'],
 ): void {
   out.push({
     ...measured.node,
-    layoutType: 'tree-down' as LayoutType,
+    layoutType: 'tree-down',
     x,
     y,
     w: measured.w,
@@ -1082,7 +1082,7 @@ function placeDown(
     depth,
     parent: parentId,
     side: 'down',
-    parentColorKey: parentColorKey as any,
+    parentColorKey,
   });
 
   if (measured.children.length === 0) return;

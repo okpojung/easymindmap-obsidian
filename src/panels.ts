@@ -6,6 +6,7 @@ import type { LayoutType, MapSettings, ShapeType, TextAlign } from '@emm/model';
 import { visibleNoteCount, type Model } from './model';
 import type { MapPreferences } from './preferences';
 import { COLOR_HEX, COLOR_NAMES, type NodeStyle } from './emmBlock';
+import { createIn } from './domFactory';
 
 export interface PanelContext {
   lang: 'ko' | 'en';
@@ -59,7 +60,7 @@ const COLOR_LABEL: Record<string, [string, string]> = {
 type El = HTMLElement;
 
 function mk<K extends keyof HTMLElementTagNameMap>(tag: K, cls?: string, text?: string): HTMLElementTagNameMap[K] {
-  const e = document.createElement(tag);
+  const e = createIn(document, tag);
   if (cls) e.className = cls;
   if (text !== undefined) e.textContent = text;
   return e;
@@ -67,7 +68,7 @@ function mk<K extends keyof HTMLElementTagNameMap>(tag: K, cls?: string, text?: 
 
 /** 입력 keydown 은 에디터 단축키로 새지 않게 막는다. ESC 는 상위(닫기)가 받도록 둔다. */
 function guardKeys(e: HTMLElement): void {
-  e.addEventListener('keydown', (ev) => { if ((ev as KeyboardEvent).key !== 'Escape') ev.stopPropagation(); });
+  e.addEventListener('keydown', (ev) => { if (ev.key !== 'Escape') ev.stopPropagation(); });
 }
 
 function btn(label: string, onClick: () => void, title?: string, cls = 'emm-panel-btn'): HTMLButtonElement {
@@ -161,7 +162,7 @@ export function fillPanel(key: PanelKey, body: HTMLElement, ctx: PanelContext): 
   // 부모가 저장 뒤 패널을 다시 그리지 않을 수 있어, 바뀐 값은 지역 사본에 먼저 반영한다.
   let prefs: MapPreferences = ctx.preferences;
   const patchPrefs = (p: Partial<MapPreferences>) => {
-    prefs = { ...prefs, ...p } as MapPreferences;
+    prefs = { ...prefs, ...p };
     ctx.preferences = prefs;
     ctx.actions.preferences(p);
   };
@@ -187,7 +188,7 @@ export function fillPanel(key: PanelKey, body: HTMLElement, ctx: PanelContext): 
     const cur = prefs.layout;
     const grid = mk('div', 'emm-panel-grid');
     for (const l of ctx.layouts) {
-      const b = btn(ko ? l.ko : l.en, () => patchPrefs({ layout: l.id } as Partial<MapPreferences>));
+      const b = btn(ko ? l.ko : l.en, () => patchPrefs({ layout: l.id }));
       decorateLayout(b,l.id);
       b.setAttribute('aria-pressed', String(cur === l.id));
       if (cur === l.id) b.classList.add('is-active');
@@ -222,9 +223,9 @@ export function fillPanel(key: PanelKey, body: HTMLElement, ctx: PanelContext): 
     }
 
     const sp = section(body, t('간격', 'Spacing'), t('1.0 이 기본입니다. 범위 0.9 ~ 3.', 'Default is 1.0. Range 0.9 to 3.'));
-    sp.appendChild(row(t('가로 간격', 'Horizontal'), rangePair(t('가로 간격', 'Horizontal spacing'), num(prefs.spacingX, 1), 0.9, 3, 0.05, (v) => patchPrefs({ spacingX: v } as Partial<MapPreferences>))));
-    sp.appendChild(row(t('세로 간격', 'Vertical'), rangePair(t('세로 간격', 'Vertical spacing'), num(prefs.spacingY, 1), 0.9, 3, 0.05, (v) => patchPrefs({ spacingY: v } as Partial<MapPreferences>))));
-    sp.appendChild(btn(t('간격 초기화', 'Reset spacing'), () => { patchPrefs({ spacingX: 1, spacingY: 1 } as Partial<MapPreferences>); fillPanel(key, body, ctx); }));
+    sp.appendChild(row(t('가로 간격', 'Horizontal'), rangePair(t('가로 간격', 'Horizontal spacing'), num(prefs.spacingX, 1), 0.9, 3, 0.05, (v) => patchPrefs({ spacingX: v }))));
+    sp.appendChild(row(t('세로 간격', 'Vertical'), rangePair(t('세로 간격', 'Vertical spacing'), num(prefs.spacingY, 1), 0.9, 3, 0.05, (v) => patchPrefs({ spacingY: v }))));
+    sp.appendChild(btn(t('간격 초기화', 'Reset spacing'), () => { patchPrefs({ spacingX: 1, spacingY: 1 }); fillPanel(key, body, ctx); }));
     void L;
   }
 
@@ -266,20 +267,20 @@ export function fillPanel(key: PanelKey, body: HTMLElement, ctx: PanelContext): 
   }
 
   function settingsPanel(): void {
-    const cur: MapSettings = (prefs.settings ?? {}) as MapSettings;
+    const cur: MapSettings = prefs.settings ?? {};
     const commit = (mutate: (s: MapSettings) => void) => {
-      const base = (prefs.settings ?? {}) as MapSettings;
+      const base: MapSettings = prefs.settings ?? {};
       const next: MapSettings = { ...base };
       if (base.levelFonts) next.levelFonts = base.levelFonts.map((x) => (x ? { ...x } : x));
       if (base.levelLayouts) next.levelLayouts = [...base.levelLayouts];
       if (base.levelShapes) next.levelShapes = [...base.levelShapes];
       if (base.noteFont) next.noteFont = { ...base.noteFont };
       mutate(next);
-      patchPrefs({ settings: next } as Partial<MapPreferences>);
+      patchPrefs({ settings: next });
     };
     const intro = section(body, t('맵 설정', 'Map settings'),
       t('Obsidian이 노트에 자동 저장합니다. 상단 저장 버튼은 즉시 저장을 요청합니다. 서버 동기화는 하지 않습니다.', 'Obsidian auto-saves the note. The top Save button requests an immediate save. No server sync.'));
-    intro.appendChild(btn(t('설정 전체 초기화', 'Reset all settings'), () => { patchPrefs({ settings: { levelFonts: [18,14,13,13,13].map(size=>({size,family:'',align:'center' as const})), levelLayouts:[null,null,null,null,null], levelShapes:[null,null,null,null,null], noteFont:{size:13,family:''} } } as Partial<MapPreferences>); fillPanel(key, body, ctx); }));
+    intro.appendChild(btn(t('설정 전체 초기화', 'Reset all settings'), () => { patchPrefs({ settings: { levelFonts: [18,14,13,13,13].map(size=>({size,family:'',align:'center' as const})), levelLayouts:[null,null,null,null,null], levelShapes:[null,null,null,null,null], noteFont:{size:13,family:''} } }); fillPanel(key, body, ctx); }));
 
     const fontOpts = FONTS.map(([v, k, e]) => [v, ko ? k : e] as [string, string]);
     const alignOpts = ALIGNS.map(([v, k, e]) => [v, ko ? k : e] as [string, string]);
@@ -305,7 +306,7 @@ export function fillPanel(key: PanelKey, body: HTMLElement, ctx: PanelContext): 
         a[depth] = o; n.levelFonts = a;
       }), t('맞춤', 'Align'))));
       if (depth === 0) {
-        s.appendChild(row(t('레이아웃', 'Layout'), select(ctx.layouts.map((l) => [l.id, ko ? l.ko : l.en] as [string, string]), String(prefs.layout), (v) => patchPrefs({ layout: v as LayoutType } as Partial<MapPreferences>), t('맵 전체 레이아웃', 'Whole-map layout'))));
+        s.appendChild(row(t('레이아웃', 'Layout'), select(ctx.layouts.map((l) => [l.id, ko ? l.ko : l.en] as [string, string]), String(prefs.layout), (v) => patchPrefs({ layout: v as LayoutType }), t('맵 전체 레이아웃', 'Whole-map layout'))));
       } else {
         s.appendChild(row(t('레이아웃', 'Layout'), select(layoutOpts, cur.levelLayouts?.[depth] ?? '', (v) => commit((n) => {
           const a = [...(n.levelLayouts ?? [])]; while (a.length <= depth) a.push(undefined);

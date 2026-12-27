@@ -4,7 +4,7 @@
 // 80px·제목줄 40px 이 화면 안에 남는다. 제목줄 안의 단추·입력칸은 그대로 눌린다.
 import { useEffect, useRef, useState, type CSSProperties, type PointerEvent as RPointerEvent } from 'react';
 
-export function useDialogDrag(ownerWindow:Window=globalThis.window) {
+export function useDialogDrag(ownerWindow:Window=window) {
   const window=ownerWindow;
   const cleanup=useRef<null|(()=>void)>(null);
   useEffect(()=>()=>cleanup.current?.(),[]);

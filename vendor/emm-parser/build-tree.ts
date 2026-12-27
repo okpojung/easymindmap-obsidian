@@ -132,7 +132,7 @@ export function buildTreeFromFlat(
     const b: SampleBranch = {
       ...(f.node as MindNode),
       // 최상위는 SampleBranch 라 색·방향이 필요하다 — 없으면 자리로 정한다
-      colorKey: (f.node.colorKey ?? BRANCH_COLORS[i % BRANCH_COLORS.length]) as NodeColorKey,
+      colorKey: f.node.colorKey ?? BRANCH_COLORS[i % BRANCH_COLORS.length],
       side: (f.node.side === 'left' || f.node.side === 'right')
         ? f.node.side
         : (i % 2 === 0 ? 'right' : 'left'),

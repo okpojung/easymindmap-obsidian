@@ -59,7 +59,7 @@ function pushLaidOutNode(
   depth: number,
   parent: string | null,
   side: 'left' | 'right',
-  parentColorKey?: string,
+  parentColorKey?: LaidOutNode['parentColorKey'],
 ) {
   out.push({
     ...measured.node,
@@ -75,7 +75,7 @@ function pushLaidOutNode(
     depth,
     parent,
     side,
-    parentColorKey: parentColorKey as any,
+    parentColorKey,
   });
 }
 
@@ -87,7 +87,7 @@ function layoutMeasuredNode(
   parent: string | null,
   side: 'left' | 'right',
   out: LaidOutNode[],
-  parentColorKey?: string,
+  parentColorKey?: LaidOutNode['parentColorKey'],
 ) {
   pushLaidOutNode(out, measured, x, y, depth, parent, side, parentColorKey);
 

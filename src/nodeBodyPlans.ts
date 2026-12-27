@@ -7,6 +7,7 @@ export function planAppendNodeBody(m:Model,index:number,markdown:string):PlanRes
  if(!m.editable)return {refuse:'readonly'};
  const node=m.flat[index],root=m.flat.find(f=>f.parent<0&&f.kind==='heading');
  if(!node||!root||node.line<0||!['heading','list'].includes(node.kind))return {refuse:'kind'};
+ // eslint-disable-next-line no-control-regex -- rejects control characters in node body markdown
  if(typeof markdown!=='string'||!markdown.trim()||markdown.length>100000||/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f\u2028\u2029]/.test(markdown))return {refuse:'kind'};
  const body=markdown.replace(/\r\n?/g,'\n').trimEnd();
  const declaration=m.emm;
@@ -38,6 +39,7 @@ export function planAppendNodeBody(m:Model,index:number,markdown:string):PlanRes
  * child nodes, unrelated Markdown and metadata must remain identical. */
 export function planReplaceNodeBody(m:Model,index:number,nextText:string):PlanResult {
  if(!m.editable)return {refuse:'readonly'};
+ // eslint-disable-next-line no-control-regex -- rejects control characters in edited node text
  const node=m.flat[index];if(!node||node.line<0||!['heading','list'].includes(node.kind)||typeof nextText!=='string'||nextText.length>100000||/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f\u2028\u2029]/.test(nextText))return {refuse:'kind'};
  const normalized=nextText.replace(/\r\n?/g,'\n').trimEnd(),title=node.node.text.split('\n')[0];
  if(normalized.split('\n')[0]!==title)return {refuse:'kind'};

@@ -64,8 +64,8 @@ export function emptyTable(rows: number, cols: number): { headers: string[]; row
   return {
     // 머리글 자리표시는 만드는 순간의 언어로 (표 원문으로 저장된다)
     headers: Array.from({ length: c }, (_, i) => trNow('editor.table.colHeader', { n: i + 1 })),
-    rows: Array.from({ length: r - 1 }, () => Array(c).fill('')),
-    aligns: Array(c).fill(null),
+    rows: Array.from({ length: r - 1 }, () => Array.from({ length: c }, () => '')),
+    aligns: Array.from({ length: c }, () => null),
   };
 }
 
@@ -231,8 +231,12 @@ export function TableGridPicker({
 
 // ── 표 편집 팝업 ───────────────────────────────────────────────────
 
+// Resolved lazily: components shadow `window` with the dialog's owner window, and
+// Node-based test bundles import this module where no global window exists.
+const hostWindow = () => window;
+
 export function TableDialog({
-  ownerDocument=globalThis.document,dialogKey,
+  ownerDocument=hostWindow().document,dialogKey,
   t,
   initialMd,
   initialSize,
@@ -248,7 +252,7 @@ export function TableDialog({
   /** 확인 — 정리된 Markdown 표 한 덩어리 */
   onSave: (md: string) => Promise<boolean>;
 }) {
-  const document=ownerDocument,window=document.defaultView??globalThis.window;
+  const document=ownerDocument,window=document.defaultView??hostWindow();
   const [busy,setBusy]=useState(false),busyRef=useRef(false),[saveError,setSaveError]=useState('');
   const onCancel=()=>{if(!busyRef.current)cancel();};
   const tr = useTr();
@@ -618,7 +622,7 @@ export function TableDialog({
             {tr('editor.dlg.cancelEsc')}
           </button>
           <button
-            type="button" data-testid="table-dialog-save" onClick={save} disabled={busy}
+            type="button" data-testid="table-dialog-save" onClick={() => { void save(); }} disabled={busy}
             style={{
               padding: '7px 16px', borderRadius: 7, border: 'none',
               background: t.primary, color: '#fff', fontSize: 12.5, fontWeight: 700, cursor: 'pointer',

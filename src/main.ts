@@ -29,8 +29,8 @@ export default class EasyMindMapPlugin extends Plugin {
 
   async onload(): Promise<void> {
     configureHtmlSanitizer(sanitizeHTMLToDom);
-    const loaded = await this.loadData();
-    if (loaded && typeof loaded === 'object' && !Array.isArray(loaded)) this.data = loaded;
+    const loaded: unknown = await this.loadData();
+    if (loaded && typeof loaded === 'object' && !Array.isArray(loaded)) this.data = loaded as Record<string, unknown> & { templates?: MapTemplate[] };
     this.data.templates = Array.isArray(this.data.templates) ? this.data.templates.filter(t => t && typeof t.id === 'string' && t.id.startsWith('user-') && typeof t.name === 'string' && t.preferences && typeof t.preferences === 'object').slice(0,100) : [];
     this.registerView(VIEW_TYPE, (leaf) => new MindMapView(leaf, this));
 
@@ -149,6 +149,7 @@ export default class EasyMindMapPlugin extends Plugin {
   /** Map→MD uses the exact source snapshot and visible same-file panes only. */
   followMapSelection(map:MindMapView,path:string,expected:string,pos:{line:number;ch:number}):void {
     const root=map.mapElement,doc=root?.ownerDocument,active=doc?.activeElement;
+    // eslint-disable-next-line @typescript-eslint/no-deprecated -- identity comparison against this map's own leaf; getActiveViewOfType cannot compare a specific leaf
     if(!root||map.filePath!==path||this.app.workspace.activeLeaf!==map.leaf||active&&active!==doc?.body&&!root.contains(active))return;
     this.followingMap++;
     try{

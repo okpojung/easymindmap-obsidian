@@ -34,7 +34,7 @@ export function IconTab({ t, selectedId }: { t: ThemeTokens; selectedId: string 
 
   const node = findNodeInMap(map, selectedId);
   const disabled = !selectedId || !node;
-  const iconSide = (node?.iconSide ?? 'left') as 'left' | 'right';
+  const iconSide = node?.iconSide ?? 'left';
 
   return (
     <div data-mm-touch-compact="" style={disabled ? { opacity: 0.5, pointerEvents: 'none' } : undefined}>

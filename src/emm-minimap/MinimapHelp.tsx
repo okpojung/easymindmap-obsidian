@@ -21,14 +21,14 @@ export function MinimapHelp({ t, onClose, anchor }: { t?: MinimapHelpTheme; onCl
   close.current = onClose;
 
   useLayoutEffect(() => {
-    const previous = doc.activeElement as (Element & { focus?: () => void }) | null;
+    const previous = doc.activeElement;
     const dialog = root.current?.querySelector<HTMLElement>('[role="dialog"]');
     if (!dialog) return;
     const position=()=>{const r=dialog.getBoundingClientRect(),a=anchor?.ownerDocument===doc&&anchor.isConnected?anchor.getBoundingClientRect():null,p=helpPopupPosition(a,r.width,r.height,win.innerWidth,win.innerHeight);dialog.style.left=p.x+'px';dialog.style.top=p.y+'px';};
     position();
     let frame=0;
     const schedule=()=>{win.cancelAnimationFrame(frame);frame=win.requestAnimationFrame(position);};
-    const Observer=(win as any).ResizeObserver as typeof ResizeObserver|undefined;
+    const Observer=(win as Window & { ResizeObserver?: typeof ResizeObserver }).ResizeObserver;
     const observer=Observer?new Observer(schedule):null;observer?.observe(dialog);if(anchor)observer?.observe(anchor);
     win.addEventListener('resize',schedule);win.addEventListener('scroll',schedule,true);
     dialog.focus({preventScroll:true});
@@ -50,7 +50,7 @@ export function MinimapHelp({ t, onClose, anchor }: { t?: MinimapHelpTheme; onCl
     return () => {
       win.removeEventListener('keydown', key, true);
       win.removeEventListener('resize',schedule);win.removeEventListener('scroll',schedule,true);observer?.disconnect();win.cancelAnimationFrame(frame);
-      if (previous && previous.isConnected && typeof previous.focus === 'function') previous.focus();
+      if (previous && previous.isConnected && typeof (previous as HTMLElement).focus === 'function') (previous as HTMLElement).focus();
     };
   }, [doc, win, anchor]);
 

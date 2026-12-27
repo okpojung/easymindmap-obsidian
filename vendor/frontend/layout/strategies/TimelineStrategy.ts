@@ -77,7 +77,7 @@ function pushNode(
   parent: string | null,
   side: 'up' | 'down',
   role: 'axis' | 'stack',
-  parentColorKey?: string,
+  parentColorKey?: LaidOutNode['parentColorKey'],
 ) {
   out.push({
     ...m.node,
@@ -94,7 +94,7 @@ function pushNode(
     parent,
     side,
     _timelineRole: role,
-    parentColorKey: parentColorKey as any,
+    parentColorKey,
   });
 }
 
@@ -108,7 +108,7 @@ function placeSubtree(
   depth: number,
   parent: string | null,
   out: LaidOutNode[],
-  parentColorKey?: string,
+  parentColorKey?: LaidOutNode['parentColorKey'],
   /** 이 호출의 노드가 축 위인가 — 첫 단계만 'axis', 그 아래는 전부 'stack' */
   role: 'axis' | 'stack' = 'axis',
 ) {
@@ -153,7 +153,7 @@ export interface TimelineAnchor {
   depth: number;
   /** 자식의 parent 로 기록할 id */
   id: string;
-  colorKey?: string;
+  colorKey?: LaidOutNode['parentColorKey'];
 }
 
 export function layoutTimeline(

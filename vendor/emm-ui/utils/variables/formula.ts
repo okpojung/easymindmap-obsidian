@@ -9,7 +9,7 @@
 
 import { formatCell, partsToSerial, serialToParts, type CellValue } from './excelFormat';
 
-export class FErr { constructor(public code: string) {} toString() { return this.code; } }
+export class FErr extends Error { constructor(public code: string) { super(code); } toString() { return this.code; } }
 export type FVal = number | string | boolean | FErr;
 type Node =
   | { t: 'num'; v: number } | { t: 'str'; v: string } | { t: 'bool'; v: boolean }

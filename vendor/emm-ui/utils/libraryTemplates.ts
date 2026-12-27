@@ -52,7 +52,7 @@ const CONTENT = () => tr('panel.lib.node.content');
 const MILESTONE = () => tr('panel.lib.node.milestone');
 const TOPIC = (n: number) => tr('panel.lib.node.topicN', { n });
 const rootOf = (text: string): SampleMap['root'] =>
-  ({ id: 'root', text, colorKey: 'root', side: 'center' }) as SampleMap['root'];
+  ({ id: 'root', text, colorKey: 'root', side: 'center' });
 
 // ── 트리-진행트리맵 — 기본 템플릿 (2026-07 지정) ─────────────────────────
 // 레벨별 레이아웃: 1레벨(중심) 트리·오른쪽 → 2레벨 진행트리·오른쪽 →

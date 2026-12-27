@@ -15,7 +15,7 @@ export interface ConnectorPanelProps {
   /** Set on readConnectors failure. Never pass only rows:[] for an invalid declaration. */
   error?: string | null;
   onSelect(number: number | null): void;
-  onApply(action: ConnectorAction, expectedSnapshot: object): Promise<ConnectorApplyResult>;
+  onApply: (action: ConnectorAction, expectedSnapshot: object) => Promise<ConnectorApplyResult>;
 }
 type Edit = Extract<ConnectorAction,{kind:'edit'}>;
 type Fields = Omit<ConnectorSpec,'from'|'to'>;
@@ -50,6 +50,7 @@ export class ConnectorPanelSession {
     const d=this.draft;if(!d)return '';
     if(d.offsetText!==''&&(!/^-?\d+$/.test(d.offsetText)||Math.abs(Number(d.offsetText))>2000))return '줄기 위치는 -2000부터 2000까지의 정수여야 합니다.';
     const {label,color}=d.fields;
+// eslint-disable-next-line no-control-regex -- rejects control characters typed into the connector label
     if(label&&(label.length>2048||label!==label.trim()||/[\x00-\x1f\x7f\u2028\u2029]/.test(label)))return '라벨은 앞뒤 공백 없는 한 줄(최대 2048자)로 입력하세요.';
     if(color!==undefined&&!validColor(color))return '색은 #RGB, #RGBA, #RRGGBB 또는 #RRGGBBAA 형식으로 입력하세요.';
     return '';

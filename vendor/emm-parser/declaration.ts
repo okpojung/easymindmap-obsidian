@@ -225,7 +225,7 @@ const MAX_LEVEL = 6; // 헤딩이 6레벨에서 멈추므로 그 위는 뜻이 �
  * **본문은 건드리지 않는다.** 블록은 문서에 남아 그 노드의 코드 노트가 된다.
  */
 export function readDeclaration(md: string): EmmDeclaration {
-  const text = String(md || '').replace(/^﻿/, '');
+  const text = String(md || '').replace(/^\uFEFF/, '');
   const body = findEmmBlock(text.replace(/\r\n?/g, '\n').split('\n'));
   if (!body) return {};
 

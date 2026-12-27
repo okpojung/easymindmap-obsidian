@@ -7,7 +7,7 @@
 
 import { parseMarkdownToMap } from '@emm/parse';
 import {
-  applyChanges, buildModel, lineEnd, notesBag, pathSegment, sigOf, signature,
+  applyChanges, buildModel, lineEnd, notesBag, sigOf, signature,
   type Change, type FlatNode, type Model,
 } from './model';
 import { findEmmBlock, readStyles, renderSection, hasNodeStyle, styleSignature, type NodeStyle } from './emmBlock';
@@ -483,11 +483,11 @@ function keyEdits(m: Model, destinations: Map<string, string>): Change[] | null 
     for (const l of raw.prefix ?? []) { if (m.lines[line++] !== l || (l.trim() && !l.trimStart().startsWith('#'))) return null; }
     const header = line++;
     if (m.lines[header] !== raw.keyLine) return null;
-    const match = /^(  )(\S.*?)([ \t]*:[ \t]*)$/.exec(raw.keyLine);
+    const match = /^( {2})(\S.*?)([ \t]*:[ \t]*)$/.exec(raw.keyLine);
     if (!match) return null;
     const next = destinations.get(key)!;
     if (next !== key) {
-      const safeBare = /^[\w가-힣]/.test(next) && !/[:#"'{}\[\],&*!|>%@`]|^\s|\s$/.test(next.replace(/ > /g, ''));
+      const safeBare = /^[\w가-힣]/.test(next) && !/[:#"'{}[\],&*!|>%@`]|^\s|\s$/.test(next.replace(/ > /g, ''));
       const encoded = match[2].startsWith("'") ? "'" + next.replace(/'/g,"''") + "'" : !match[2].startsWith('"') && safeBare ? next : JSON.stringify(next);
       const from = m.lineStart[header] + match[1].length;
       changes.push({ from, to: from + match[2].length, insert: encoded });

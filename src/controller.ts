@@ -6,7 +6,7 @@
 import type { LayoutType } from '@emm/model';
 import { buildModel, noteSource, signature, type Change, type Model } from './model';
 import {
-  planAddChild, planAddSibling, planAttachStyle, planDelete, planDropStyle, planFollowRenames,
+  planAddSibling, planAttachStyle, planDelete, planDropStyle, planFollowRenames,
   planMove, planRename, planReorder, planStyle, restyleChange, verifyPlan, type Plan, type PlanResult,
 } from './edits';
 import { MapRenderer } from './render';
@@ -17,6 +17,7 @@ import {planPromoteToCenter,planMergeCentersInto} from './centerPlans';
 import {planDeleteSelection} from './selectionPlans';
 import {preservesOpaqueConnectors} from './opaqueConnectors';
 import type {HistoryPanelProps,HistoryRowRequest} from './emm-ui/history-panel-types';
+import type { OriginalTemplate } from './emm-ui/types';
 import {planNodeResource} from './nodeResourcePlans';
 import {planNodeNote,verifyNodeNotePlan,type NodeNotePlan} from './nodeNotePlans';
 import type {PanelTagAction,NodeNoteAction} from './emm-ui/note-tag-types';
@@ -52,7 +53,7 @@ export interface Host {
   renderMarkdown(el: HTMLElement, md: string): void;
   notice(msg: string): void;
   layoutChanged?(l: LayoutType): void;
-  icon?(el: HTMLElement, name: string): void;
+  icon?: (el: HTMLElement, name: string) => void;
   save?(): Promise<void>;
   view?(mode: 'map' | 'split' | 'outline'): void;
   templates?(): MapTemplate[];
@@ -112,7 +113,7 @@ export class MapController {
         select: (i) => this.select(i),
         searchSelect: (i) => this.select(i, false),
         selectMany:(source,indices,primary)=>this.selectMany(source,indices,primary),
-        removeMany:(source,indices)=>this.removeMany(source,indices),
+        removeMany:(source,indices)=>{void this.removeMany(source,indices);},
         resources:this.resourceBridge(),
         history:m=>this.historyContext(m),
         historyVersion:()=>this.sameFile(this.fileBoundary())?this.observedHistory?.versionNumber??null:null,
@@ -121,31 +122,31 @@ export class MapController {
 
         clearStyleBrush:()=>{this.styleBrush=null;},
         writeVariables: (snapshot,next) => this.commitVariableDialog(snapshot,next),
-        rename: (i, t) => this.runNamedPlan(this.model && planRename(this.model, i, t), [{text:t}]),
-        addChild: (i,side) => this.addDefault((m,name)=>planOriginalAddChild(m,i,name,side)),
-        addSibling: (i) => this.addDefault((m,name)=>planAddSibling(m,i,name)),
-        remove: (i) => this.removeOne(i),
-        move: (i, t) => this.runPlan(this.model && planMove(this.model, i, t)),
-        reorder: (i, d) => this.runPlan(this.model && planReorder(this.model, i, d)),
+        rename: (i, t) => {void this.runNamedPlan(this.model && planRename(this.model, i, t), [{text:t}]);},
+        addChild: (i,side) => {void this.addDefault((m,name)=>planOriginalAddChild(m,i,name,side));},
+        addSibling: (i) => {void this.addDefault((m,name)=>planAddSibling(m,i,name));},
+        remove: (i) => {void this.removeOne(i);},
+        move: (i, t) => {void this.runPlan(this.model && planMove(this.model, i, t));},
+        reorder: (i, d) => {void this.runPlan(this.model && planReorder(this.model, i, d));},
         toggleCollapse: (i) => {
           const m = this.model;
-          if (m) this.runPlan(planStyle(m, i, { collapsed: !m.styles.get(m.flat[i].path)?.collapsed }));
+          if (m) void this.runPlan(planStyle(m, i, { collapsed: !m.styles.get(m.flat[i].path)?.collapsed }));
         },
-        color: (i, c) => this.runPlan(this.model && planStyle(this.model, i, c ? { color: c } : null)),
-        attachOrphan: (i, k) => this.runPlan(this.model && planAttachStyle(this.model, i, k)),
-        dropOrphan: (k) => this.runPlan(this.model && planDropStyle(this.model, k)),
+        color: (i, c) => {void this.runPlan(this.model && planStyle(this.model, i, c ? { color: c } : null));},
+        attachOrphan: (i, k) => {void this.runPlan(this.model && planAttachStyle(this.model, i, k));},
+        dropOrphan: (k) => {void this.runPlan(this.model && planDropStyle(this.model, k));},
         showNote: (i) => this.showNote(i),
         jump: (i) => { if(!this.sameFile(this.fileBoundary()))return;const f = this.model?.flat[i]; if (f && f.line >= 0) host.jump(f.line); },
         undo: () => void this.undo(),
         redo: () => void this.redo(),
         layout: (l) => void this.changePreferences({ layout: l }),
         preferences: (p) => void this.changePreferences(p), nodeLayout: (l) => void this.changeNodeLayout(l),
-        addBefore: (i) => this.addDefault((m,name)=>planAddSiblingBefore(m,i,name)),
-        addParent: (i) => this.addDefault((m,name)=>planAddParent(m,i,name)),
-        addCenter: (title) => this.runNamedPlan(this.model && planAddCenter(this.model, title), [{text:title}]),
-        promoteCenter: i => this.runPlan(this.model && planPromoteToCenter(this.model,i)),
-        mergeCenters: i => this.runPlan(this.model && planMergeCentersInto(this.model,i)),
-        addOutline: (i, items) => this.runNamedPlan(this.model && planAddOutline(this.model, i, items), items),
+        addBefore: (i) => {void this.addDefault((m,name)=>planAddSiblingBefore(m,i,name));},
+        addParent: (i) => {void this.addDefault((m,name)=>planAddParent(m,i,name));},
+        addCenter: (title) => {void this.runNamedPlan(this.model && planAddCenter(this.model, title), [{text:title}]);},
+        promoteCenter: i => {void this.runPlan(this.model && planPromoteToCenter(this.model,i));},
+        mergeCenters: i => {void this.runPlan(this.model && planMergeCentersInto(this.model,i));},
+        addOutline: (i, items) => {void this.runNamedPlan(this.model && planAddOutline(this.model, i, items), items);},
         originalOutline: async(i,items,calendar,expected)=>{const ok=await this.commitDialog(expected,m=>planOriginalOutline(m,i,items,calendar));if(ok)this.defaultNames?.observeItems(items);return ok;},
         appendBody: (i,body,expected)=>this.commitDialog(expected,m=>planAppendNodeBody(m,i,body)),
         replaceBody:(i,text,expected)=>this.commitDialog(expected,m=>planReplaceNodeBody(m,i,text)),
@@ -275,6 +276,7 @@ export class MapController {
   private originalCallbacks(): OriginalPanelCallbacks {
     const settings=(transform:(current:MapPreferences['settings'])=>MapPreferences['settings'])=>this.queueOriginal(m=>planPreferences(m,{layout:this.layout,settings:transform(readPreferences(m).settings)}));
     return {
+// eslint-disable-next-line no-control-regex -- aborts icon writes that contain control characters
       setNodeIcon:(id,icon)=>this.queueOriginalIds([id],(m,live)=>icon!==undefined&&(typeof icon!=='string'||!icon||icon.length>64||/[\x00-\x1f\x7f]/.test(icon))?{refuse:'kind'}:planStyle(m,m.byId.get(live[0])!,{icon})),
       setNodeIconSide:(id,iconSide)=>this.queueOriginalIds([id],(m,live)=>iconSide==='left'||iconSide==='right'?planStyle(m,m.byId.get(live[0])!,{iconSide}):{refuse:'kind'}),
       updateNodesStyle:(ids,patch)=>this.queueOriginalIds(ids,(m,live)=>planOriginalStyle(m,live,patch)),
@@ -298,7 +300,7 @@ export class MapController {
     const owners=ids.map(id=>id==='root'?source.flat.find(f=>f.parent<0):source.flat[source.byId.get(id)??-1]);
     // All style records are path-keyed. A shared path cannot own a private style.
     const initial=pathOwners(source);if(owners.some(f=>!f||initial.get(f.path)!==f.idx))return;
-    this.queueOriginal(m=>{const paths=m===source?initial:pathOwners(m);const live=owners.map(f=>m.flat[paths.get(f!.path)??-1]?.node.id);return live.some(id=>!id)?{refuse:'verify'}:make(m,live as string[]);});
+    this.queueOriginal(m=>{const paths=m===source?initial:pathOwners(m);const live=owners.map(f=>m.flat[paths.get(f!.path)??-1]?.node.id);return live.some(id=>!id)?{refuse:'verify'}:make(m,live);});
   }
   private queueOriginal(make:(m:Model)=>PlanResult): void {
     const file=this.fileBoundary();if(!this.sameFile(file))return;this.originalQueue.push(m=>this.sameFile(file)?make(m):{refuse:'nochange'});if(this.originalRunning)return;this.originalRunning=true;
@@ -421,9 +423,10 @@ export class MapController {
     if(!this.model||!name.trim()||!this.host.storeTemplate)return;
     try{
       const tpl=templateSnapshot(name,{...readPreferences(this.model),layout:this.layout});
-      const clean=(node:any):any=>({id:node.id,text:'',...(node.style?{style:{...node.style}}:{}),...(node.textAlign?{textAlign:node.textAlign}:{}),...(node.layoutType?{layoutType:node.layoutType}:{}),...(node.children?{children:node.children.map(clean)}:{})});
+      type TplNode={id:string;text:string;style?:object;textAlign?:unknown;layoutType?:unknown;children?:TplNode[]};
+      const clean=(node:TplNode):TplNode=>({id:node.id,text:'',...(node.style?{style:{...node.style}}:{}),...(node.textAlign?{textAlign:node.textAlign}:{}),...(node.layoutType?{layoutType:node.layoutType}:{}),...(node.children?{children:node.children.map(clean)}:{})});
       const map=this.model.map;
-      tpl.original={id:tpl.id,name:tpl.name,map:{title:tpl.name,root:clean(map.root),branches:map.branches.map(clean),settings:JSON.parse(JSON.stringify(map.settings??{}))},editor:{layoutType:this.layout,spacingX:readPreferences(this.model).spacingX,spacingY:readPreferences(this.model).spacingY}};
+      tpl.original={id:tpl.id,name:tpl.name,map:{title:tpl.name,root:clean(map.root) as OriginalTemplate['map']['root'],branches:map.branches.map(clean) as OriginalTemplate['map']['branches'],settings:structuredClone(map.settings??{})},editor:{layoutType:this.layout,spacingX:readPreferences(this.model).spacingX,spacingY:readPreferences(this.model).spacingY}};
       await this.host.storeTemplate(tpl);this.renderer.openEditorPanel('templates');
     }
 
@@ -491,7 +494,7 @@ export class MapController {
     if(!this.currentSelectionSource(source))return false;
     const unique=[...new Set(indices)];if(unique.some(i=>!Number.isInteger(i)||!source.flat[i])||primary!=null&&!unique.includes(primary))return false;
     const i=primary??unique[0]??null;
-    this.group=unique.length>1?{source,indices:unique,primary:i!}:undefined;
+    this.group=unique.length>1&&i!==null?{source,indices:unique,primary:i}:undefined;
     this.selectionModel=source;this.selectedIdx=i;this.selectedPath=i===null?null:source.flat[i].path;
     this.render();this.followSelectedSource();return true; // Area selection never recenters the map.
   }
@@ -585,7 +588,7 @@ export class MapController {
       const owner=this.renderer.element?.ownerDocument,active=owner?.activeElement;
       const canFocus=!owner||!active||active===owner.body||!!this.renderer.element?.contains(active);
       if (canFocus && p.editNew && this.model && this.selectedPath) {
-        const ni = (this.model as Model).flat.findIndex((f) => f.path === this.selectedPath);
+        const ni = this.model.flat.findIndex((f) => f.path === this.selectedPath);
         if (ni >= 0) this.renderer.startEdit(ni);
       } else if(canFocus&&keepFocus&&focused?.isConnected) focused.focus({preventScroll:true});
       else if(canFocus)this.renderer.focus();

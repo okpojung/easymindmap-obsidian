@@ -10,7 +10,8 @@ export type RawLinkPlanResult = PlanResult | {refuse:'kind';reason:'unproven-spa
 interface Span { start:number; end:number; urlAt:number; url:string; label:string; standalone:boolean }
 const ambiguous=():RawLinkPlanResult=>({refuse:'kind',reason:'unproven-span'});
 function urlKey(s:string) {
-  if(typeof s!=='string'||s.length>2048||!/^https?:\/\/[^/?#\s]+/i.test(s)||/[\s\x00-\x1f\x7f\\<>"'`()\[\]{}]/.test(s))return null;
+  // eslint-disable-next-line no-control-regex -- rejects control characters and risky punctuation in raw link URLs
+  if(typeof s!=='string'||s.length>2048||!/^https?:\/\/[^/?#\s]+/i.test(s)||/[\s\x00-\x1f\x7f\\<>"'`()[\]{}]/.test(s))return null;
   try {const u=new URL(s);return u.username||u.password?null:u.href;}catch{return null;}
 }
 /** stripLinks extracts/deduplicates inline HTTP(S) links, processes nested images
@@ -18,15 +19,15 @@ function urlKey(s:string) {
  * than trying to reverse it. Every token, including siblings, must be provable. */
 function scan(s:string, offset:number, out:Span[], standalone=false):boolean {
   if(/[\\`<>]|%%|!\[|\[\[|^\s*(?:~~~|\[!|>|\t)|^ {4}/.test(s))return false;
-  const token=/\[([^\[\]()]+)\]\((https?:\/\/[^\s()\[\]]+)\)/gi;
+  const token=/\[([^[\]()]+)\]\((https?:\/\/[^\s()[\]]+)\)/gi;
   let end=0;
   for(const m of s.matchAll(token)) {
-    const at=m.index!, label=m[1], url=m[2];
-    if(/[\[\]()]/.test(s.slice(end,at))||!label.trim()||label!==label.trim()||/[!*_~|]/.test(label)||!urlKey(url))return false;
+    const at=m.index, label=m[1], url=m[2];
+    if(/[[\]()]/.test(s.slice(end,at))||!label.trim()||label!==label.trim()||/[!*_~|]/.test(label)||!urlKey(url))return false;
     out.push({start:offset+at,end:offset+at+m[0].length,urlAt:offset+at+label.length+3,url,label,standalone});
     end=at+m[0].length;
   }
-  return !/[\[\]()]/.test(s.slice(end));
+  return !/[[\]()]/.test(s.slice(end));
 }
 /** Markdown fences include tilde fences too, although this parser only consumes backticks.
  * Do not trust a parser-emitted fake heading inside a literal fence or ambiguous HTML block. */
