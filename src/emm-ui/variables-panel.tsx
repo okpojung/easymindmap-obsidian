@@ -98,8 +98,7 @@ export function VariablesPanel({ t, unavailableReason, map, selectedNodeId: requ
   // ── 편집 칸 검사 ──
   const others = draft ? vars.filter((v) => v.name !== draft.orig).map((v) => v.name) : [];
   const nameErr = draft ? nameProblem(draft.name.trim(), others) : null;
-  const renamed = !!draft?.orig && draft.name.trim() !== draft.orig;
-  const renameBlocked = renamed && isUsed(draft!.orig!);
+  const renameBlocked = !!draft?.orig && draft.name.trim() !== draft.orig && isUsed(draft.orig);
   const valErr = draft ? valueProblem(draft.type, draft.value) : null;
   const asDef = (d: Draft): MapVariable => {
     const fmt = d.format.trim();
@@ -313,12 +312,12 @@ export function VariablesPanel({ t, unavailableReason, map, selectedNodeId: requ
             <div key={v.name} data-testid="var-row" style={{ ...box, padding: '8px 10px', marginBottom: 6 }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
                 <code style={{ flex: 1, minWidth: 0, fontFamily: MONO, fontSize: 12.5, fontWeight: 700, color: '#1D4ED8', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>[&amp;{v.name}]</code>
-                <button type="button" data-testid="var-copy" title={tr('editor.var.copyTip', { name: v.name })} onClick={() => copy(v.name)}
+                <button type="button" data-testid="var-copy" title={tr('editor.var.copyTip', { name: v.name })} onClick={() => { void copy(v.name); }}
                   style={{ ...iconBtn(), color: copied === v.name ? '#15803D' : t.text }}>{copied === v.name ? '✓' : '⧉'}</button>
                 {!readOnly && <button type="button" data-testid="var-edit" disabled={busy} title={tr('editor.var.edit')} onClick={() => startEdit(v)} style={iconBtn()}>✎</button>}
                 {!readOnly && (
                   <button type="button" data-testid="var-delete" title={used ? tr('editor.var.deleteBlocked', { where: usedText(v.name) }) : tr('editor.var.delete')}
-                    disabled={used || busy || v.name === draft?.orig} onClick={() => remove(v)} style={iconBtn(true, used)}>🗑</button>
+                    disabled={used || busy || v.name === draft?.orig} onClick={() => { void remove(v); }} style={iconBtn(true, used)}>🗑</button>
                 )}
               </div>
               <div style={{ display: 'flex', gap: 6, alignItems: 'baseline', marginTop: 4, fontSize: 11.5, color: t.textMuted, flexWrap: 'wrap' }}>

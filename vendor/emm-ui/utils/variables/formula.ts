@@ -7,9 +7,9 @@
 //   · 오류는 엑셀과 같은 글자: #DIV/0! #VALUE! #NAME? #REF!(순환 참조) #N/A #NUM!
 // 날짜·시간은 엑셀처럼 일련번호(숫자)다 — 서식이 날짜면 날짜로 보인다.
 
-import { formatCell, partsToSerial, serialToParts, type CellValue } from './excelFormat';
+import { formatCell, partsToSerial, serialToParts } from './excelFormat';
 
-export class FErr { constructor(public code: string) {} toString() { return this.code; } }
+export class FErr extends Error { constructor(public code: string) { super(code); } toString() { return this.code; } }
 export type FVal = number | string | boolean | FErr;
 type Node =
   | { t: 'num'; v: number } | { t: 'str'; v: string } | { t: 'bool'; v: boolean }
@@ -186,7 +186,7 @@ const FUNCTIONS: Record<string, Fn> = {
   OR: (a) => { for (const v of a) { const b = bool(v); if (isErr(b)) return b; if (b) return true; } return false; },
   NOT: (a) => { need(a, 1); const b = bool(a[0]); return isErr(b) ? b : !b; },
   CONCAT: (a) => { let s = ''; for (const v of a) { const x = str(v); if (isErr(x)) return x; s += x; } return s; },
-  TEXT: (a) => { need(a, 2); const f = str(a[1]); if (isErr(f)) return f; const v = a[0]; if (isErr(v)) return v; const asNum = typeof v === 'string' && v.trim() !== '' && Number.isFinite(Number(v.replace(/,/g, ''))); return formatCell(asNum ? Number((v as string).replace(/,/g, '')) : v as CellValue, f); },
+  TEXT: (a) => { need(a, 2); const f = str(a[1]); if (isErr(f)) return f; const v = a[0]; if (isErr(v)) return v; if (typeof v === 'string' && v.trim() !== '') { const plainNumber = Number(v.replace(/,/g, '')); if (Number.isFinite(plainNumber)) return formatCell(plainNumber, f); } return formatCell(v, f); },
   LEN: (a) => { need(a, 1); const s = str(a[0]); return isErr(s) ? s : Array.from(s).length; },
   LEFT: (a) => { need(a, 1, 2); const s = str(a[0]); const n = a[1] === undefined ? 1 : num(a[1]); if (isErr(s)) return s; if (isErr(n)) return n; return Array.from(s).slice(0, Math.max(0, n)).join(''); },
   RIGHT: (a) => { need(a, 1, 2); const s = str(a[0]); const n = a[1] === undefined ? 1 : num(a[1]); if (isErr(s)) return s; if (isErr(n)) return n; const ch = Array.from(s); return n <= 0 ? '' : ch.slice(-n).join(''); },

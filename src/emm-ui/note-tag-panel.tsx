@@ -37,6 +37,7 @@ export async function commitPanelTag(p:NoteTagPanelProps,id:string,action:PanelT
  const node=find(p.map,id);if(p.readOnly||!node)return false;
  const tags=node.tags??[];
  if(action.kind==='tag-add'||action.kind==='tag-edit'){
+// eslint-disable-next-line no-control-regex -- rejects control characters in tag values
    if(!action.value||action.value!==action.value.trim()||action.value.length>128||/[\x00-\x1f\x7f\u2028\u2029]/.test(action.value)||tags.includes(action.value)||node.tag===action.value)return false;
    if(action.kind==='tag-add'&&tags.length>=64)return false;
  }
@@ -58,6 +59,7 @@ export function NoteTagPanel(p:NoteTagPanelProps) {
  const owner=(nodeId:string)=>({nodeId,snapshot:p.snapshot});
  const run=async(fn:()=>Promise<boolean>,after?:()=>void)=>{if(locked.current)return false;locked.current=true;setBusy(true);try{if(await fn()!==true)throw Error('요청이 거절되었습니다. 변경 사항을 확인하세요.');if(latest.current){setError('');after?.();}return true;}catch(e){if(latest.current)setError(e instanceof Error?e.message:'요청을 완료하지 못했습니다.');return false;}finally{locked.current=false;if(latest.current)setBusy(false);}};
  const tag=(nodeId:string,action:PanelTagAction,after?:()=>void)=>!disabled&&run(()=>commitPanelTag(p,nodeId,action),after);
+// eslint-disable-next-line no-control-regex -- rejects control characters in the tag draft
  const commitTag=()=>{const v=tagDraft.trim();if(!selectedId||disabled)return;if(!v||v.length>128||tags.includes(v)||/[\x00-\x1f\x7f\u2028\u2029]/.test(v)){setError('비어 있거나 중복되거나 너무 긴 태그입니다.');return;}void tag(selectedId,{kind:'tag-add',value:v},()=>setTagDraft(''));};
  const removeNodeTag=(id:string,v:string)=>editableTags&&tag(id,{kind:'tag-delete',index:tags.indexOf(v)});
  const moveNodeTag=(id:string,v:string,to:number)=>editableTags&&tag(id,{kind:'tag-move',index:tags.indexOf(v),to});
@@ -75,7 +77,7 @@ export function NoteTagPanel(p:NoteTagPanelProps) {
       }}>
         <span style={{ fontSize: 12, fontWeight: 600, color: t.text }}>{visibilityCopy.all}</span>
         <input type="checkbox" role="switch" disabled={busy} checked={showTags}
-          onChange={(e) => setShowTags(e.target.checked)}
+          onChange={(e) => { void setShowTags(e.target.checked); }}
           style={{ width: 20, height: 20, flexShrink: 0, accentColor: t.primary, cursor: 'pointer' }} />
       </label>
     )}
@@ -93,7 +95,7 @@ export function NoteTagPanel(p:NoteTagPanelProps) {
             <button type="button" data-testid="map-tag-visibility" disabled={busy} aria-pressed={visible}
               aria-label={tr(visible ? 'inspector.tags.hideTag' : 'inspector.tags.showTag', { tag: name })}
               title={tr(visible ? 'inspector.tags.hideTag' : 'inspector.tags.showTag', { tag: name })}
-              onClick={() => toggleTagHidden(name)}
+              onClick={() => { void toggleTagHidden(name); }}
               style={{ minWidth: 84, minHeight: coarse ? 44 : 36, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 5, border: '1px solid ' + (visible ? t.primaryBorder : t.border), borderRadius: 5, background: visible ? t.primarySoft : t.surface, color: visible ? t.primary : t.textMuted, cursor: 'pointer', fontSize: 12, fontWeight: 600 }}>
               <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>{!visible && <path d="m3 3 18 18"/>}</svg>
               {visible ? visibilityCopy.shown : visibilityCopy.hidden}
@@ -118,7 +120,7 @@ export function NoteTagPanel(p:NoteTagPanelProps) {
                 onDragStart={(e) => { setDragTag(tagName); e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', tagName); }}
                 onDragOver={(e) => { if (dragTag && dragTag !== tagName) { e.preventDefault(); setOverTag(tagName); } }}
                 onDragLeave={() => setOverTag((v) => (v === tagName ? null : v))}
-                onDrop={(e) => { e.preventDefault(); if (dragTag && selectedId && dragTag !== tagName) moveNodeTag(selectedId, dragTag, idx); setDragTag(null); setOverTag(null); }}
+                onDrop={(e) => { e.preventDefault(); if (dragTag && selectedId && dragTag !== tagName) void moveNodeTag(selectedId, dragTag, idx); setDragTag(null); setOverTag(null); }}
                 onDragEnd={() => { setDragTag(null); setOverTag(null); }}
                 style={{
                 cursor: tags.length > 1 ? 'grab' : undefined,
@@ -138,7 +140,7 @@ export function NoteTagPanel(p:NoteTagPanelProps) {
                   data-mm-small=""
                   disabled={disabled || !editableTags} aria-label={`${tr('common.delete')} #${tagName}`}
                   title={tr('common.delete')}
-                  onClick={() => selectedId && removeNodeTag(selectedId, tagName)}
+                  onClick={() => { if (selectedId) void removeNodeTag(selectedId, tagName); }}
                   style={{
                     opacity: 0.6, cursor: 'pointer', fontSize: coarse ? 15 : 11, lineHeight: 1,
                     border: 'none', background: 'transparent', color: 'inherit',
@@ -181,7 +183,7 @@ export function NoteTagPanel(p:NoteTagPanelProps) {
                   <div key={g} data-tag-name={g} style={{ display: 'inline-flex', alignItems: 'stretch', maxWidth: '100%', gap: 2 }}>
                   <button type="button" data-testid="map-tag" disabled={busy || readOnly} aria-pressed={on}
                     title={on ? tr('inspector.tags.painterOff') : tr('inspector.tags.painterPick', { tag: g })}
-                    onClick={() => pickPainter(g)}
+                    onClick={() => { void pickPainter(g); }}
                     style={{
                       fontSize: 11, fontWeight: 600, padding: '3px 7px', borderRadius: 3, cursor: 'pointer',
                       minWidth: 0, overflowWrap: 'anywhere', textAlign: 'left',
@@ -213,7 +215,7 @@ export function NoteTagPanel(p:NoteTagPanelProps) {
       </>}
       {part!=='tag' && <div data-testid="map-notes">
         <div data-testid="notes-toolbar" style={{position:'sticky',top:0,zIndex:5,background:t.surface,padding:'10px 12px',borderBottom:'1px solid '+t.divider}}><b style={{fontSize:12}}>{tr('inspector.note.title')}</b>
-          <div style={{display:'flex',flexWrap:'wrap',gap:3,margin:'7px 0'}}>{(Object.keys(META) as NoteBlockType[]).map(type=><button type="button" key={type} data-testid={'note-add-'+type} style={{...btn,background:t.primarySoft,color:t.primary}} disabled={disabled} onClick={()=>selectedId&&open(selectedId,type)}>+{tr(META[type][1])}</button>)}</div>
+          <div style={{display:'flex',flexWrap:'wrap',gap:3,margin:'7px 0'}}>{(Object.keys(META) as NoteBlockType[]).map(type=><button type="button" key={type} data-testid={'note-add-'+type} style={{...btn,background:t.primarySoft,color:t.primary}} disabled={disabled} onClick={()=>{if(selectedId)void open(selectedId,type);}}>+{tr(META[type][1])}</button>)}</div>
           <div data-testid="notes-summary" style={{fontSize:11,color:t.textMuted}}>{tr('inspector.notes.count',{all:rows.length,sel:rows.filter(r=>r.nodeId===selectedId).length})}</div>
         </div><div style={{display:'flex',flexDirection:'column',gap:6,padding:12}}>
         {!rows.length&&<small>{tr('inspector.notes.emptyMap')}</small>}
@@ -221,14 +223,14 @@ export function NoteTagPanel(p:NoteTagPanelProps) {
           const doNote=(a:Parameters<typeof p.onNote>[1])=>!off&&run(()=>p.onNote(owner(nodeId),a));
           return <div key={nodeId+'/'+index} data-testid="map-note-row" data-note-node={nodeId} data-note-type={block.type} onClick={e=>{if(!(e.target as Element).closest('button,input'))void run(()=>p.onGoToNode(owner(nodeId)));}} style={{ border:'1px solid '+(sel?t.primaryBorder:t.border),borderRadius:6,padding:8,background:sel?t.primarySoft:t.surfaceAlt}}>
             <div style={{display:'flex',alignItems:'center',gap:5,fontSize:11}}><b>{META[block.type][0]} {tr(META[block.type][1])}</b><span style={{flex:1}}/>
-              {([-1,1] as const).map(step=><button type="button" key={step} aria-label={step<0?'노트 위로':'노트 아래로'} style={btn} disabled={off||index+step<0||!rows.some(r=>r.nodeId===nodeId&&r.index===index+step)} onClick={()=>doNote({kind:'move',index,to:index+step})}>{step<0?'↑':'↓'}</button>)}
-              <button type="button" data-testid="map-note-edit" style={btn} disabled={off} onClick={()=>open(nodeId,block.type,index,'edit')}>{tr('common.edit')}</button>
+              {([-1,1] as const).map(step=><button type="button" key={step} aria-label={step<0?'노트 위로':'노트 아래로'} style={btn} disabled={off||index+step<0||!rows.some(r=>r.nodeId===nodeId&&r.index===index+step)} onClick={()=>{void doNote({kind:'move',index,to:index+step});}}>{step<0?'↑':'↓'}</button>)}
+              <button type="button" data-testid="map-note-edit" style={btn} disabled={off} onClick={()=>{void open(nodeId,block.type,index,'edit');}}>{tr('common.edit')}</button>
               <button type="button" data-testid="map-note-remove" style={btn} disabled={off} onClick={()=>{if(panel.current?.ownerDocument.defaultView?.confirm(tr('inspector.notes.removeConfirm')))void doNote({kind:'delete',index});}}>{tr('common.delete')}</button>
             </div>
             {rich&&<small>HTML 노트: MMD에서 원문 보존 편집을 지원하지 않습니다.</small>}
-            <button type="button" data-testid="map-note-node" style={{...btn,border:0,color:t.primary,width:'100%',textAlign:'left',background:'transparent'}} onClick={()=>run(()=>p.onGoToNode(owner(nodeId)))}>{tr('inspector.notes.owner',{name:flattenNodeText(nodeText)||'—'})}</button>
-            <div style={{display:'flex',gap:5}}>{block.type==='checklist'&&<input type="checkbox" data-testid="map-note-check" aria-label={tr('inspector.note.checklist')} disabled={off} checked={!!block.checked} onChange={e=>doNote({kind:'check',index,checked:e.target.checked})}/>}
-            <button type="button" data-testid="map-note-preview" onClick={()=>open(nodeId,block.type,index,'preview')} style={{...btn,border:0,background:'transparent',textAlign:'left',whiteSpace:'pre-wrap',overflow:'hidden',display:'-webkit-box',WebkitLineClamp:3,WebkitBoxOrient:'vertical'}}>{block.text||'—'}</button></div>
+            <button type="button" data-testid="map-note-node" style={{...btn,border:0,color:t.primary,width:'100%',textAlign:'left',background:'transparent'}} onClick={()=>{void run(()=>p.onGoToNode(owner(nodeId)));}}>{tr('inspector.notes.owner',{name:flattenNodeText(nodeText)||'—'})}</button>
+            <div style={{display:'flex',gap:5}}>{block.type==='checklist'&&<input type="checkbox" data-testid="map-note-check" aria-label={tr('inspector.note.checklist')} disabled={off} checked={!!block.checked} onChange={e=>{void doNote({kind:'check',index,checked:e.target.checked});}}/>}
+            <button type="button" data-testid="map-note-preview" onClick={()=>{void open(nodeId,block.type,index,'preview');}} style={{...btn,border:0,background:'transparent',textAlign:'left',whiteSpace:'pre-wrap',overflow:'hidden',display:'-webkit-box',WebkitLineClamp:3,WebkitBoxOrient:'vertical'}}>{block.text||'—'}</button></div>
           </div>;
         })}</div></div>}
     </div></div>;

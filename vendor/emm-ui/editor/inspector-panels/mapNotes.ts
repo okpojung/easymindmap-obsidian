@@ -8,6 +8,6 @@ export function collectMapNotes(map: SampleMap): { nodeId: string; nodeText: str
     for (const block of n.notes ?? []) if (!(block.type === 'code_block' && block.lang?.toLowerCase() === 'emm')) out.push({ index:index++, nodeId: n.id, nodeText: n.text || '—', block });
     (n.children ?? []).forEach(visit);
   };
-  for (const c of mapCenters(map)) { visit(c.root as MindNode); c.branches.forEach((n) => visit(n as MindNode)); }
+  for (const c of mapCenters(map)) { visit(c.root); c.branches.forEach((n) => visit(n)); }
   return out;
 }

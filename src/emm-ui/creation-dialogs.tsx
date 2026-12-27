@@ -4,14 +4,15 @@ import {MultiAddDialog} from '../../vendor/emm-ui/editor/dialogs/MultiAddDialog'
 import {THEMES} from '../../vendor/emm-ui/components/design-tokens/theme';
 import type {YearMonth} from '../../vendor/emm-ui/utils/calendarNodes';
 import type {OutlineItem} from '../../vendor/emm-ui/utils/outlineLines';
+import { createIn } from '../domFactory';
 let sequence=0;
 export interface CreationDialogOptions {
  kind:'multi'|'calendar';ownerDocument:Document;dark:boolean;parentId:string;parentLabel:string;initial:YearMonth;
- onClose():void;onOutline(items:OutlineItem[]):Promise<boolean>;onTable(markdown:string):Promise<boolean>;
+ onClose:()=>void;onOutline:(items:OutlineItem[])=>Promise<boolean>;onTable:(markdown:string)=>Promise<boolean>;
 }
 /** No global document/store; one pinned source model and one React root per dialog. */
 export function mountOriginalCreationDialog(options:CreationDialogOptions):{destroy():void} {
- const doc=options.ownerDocument,key='emm-creation-'+(++sequence),mount=doc.createElement('div');mount.className='emm-creation-dialog-mount';doc.body.appendChild(mount);
+ const doc=options.ownerDocument,key='emm-creation-'+(++sequence),mount=createIn(doc,'div');mount.className='emm-creation-dialog-mount';doc.body.appendChild(mount);
  const previous=doc.activeElement as HTMLElement|null,root=createRoot(mount);let destroyed=false;
  const focusGuard=(event:KeyboardEvent)=>{
   const dialog=doc.querySelector<HTMLElement>(`[data-emm-dialog-key="${key}"]`);if(!dialog||event.key!=='Tab'||event.isComposing)return;

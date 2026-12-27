@@ -8,6 +8,7 @@ import {parseInlineMarks} from '@/editor/node-renderer/inlineMarks';
 import {measureTextPx} from '@/layout/textMeasure';
 import {htmlBlockDoc} from './emm-ui/code-render';
 import {buildMdTable} from '../vendor/emm-ui/editor/node-renderer/TableDialog';
+import { createIn } from './domFactory';
 const NS='http://www.w3.org/2000/svg';
 function s(tag:string,attrs:Record<string,string|number>,parent:SVGElement):SVGElement {const e=parent.ownerDocument.createElementNS(NS,tag);for(const [k,v]of Object.entries(attrs))e.setAttribute(k,String(v));parent.appendChild(e);return e;}
 export type RichBlock=NodeBlockLayout & {at:number;top:number;ordinal:number};
@@ -29,7 +30,7 @@ export function paintRichBlocks(parent:SVGGElement,layout:RichLayout,opts:RichPa
   g.addEventListener('dblclick',e=>{e.stopPropagation();if(!opts.readOnly)opts.onEdit?.(b.kind,b.ordinal);});
   const copy=s('text',{'data-copy-block':b.kind,x:x+b.w-6,y:y+(b.kind==='table'?MD_TABLE_COPY_STRIP*.7:b.headH*.7),'text-anchor':'end','font-size':10,fill:opts.color,role:'button',tabindex:0,'aria-label':b.kind==='table'?'표 복사':'코드 복사'},g);copy.textContent='⧉';copy.classList.add('emm-copy-block');
   const doCopy=async()=>{try{const text=b.kind==='table'?buildMdTable(b.headers,b.rows,b.aligns):b.code.join('\n');if(opts.onCopyText)await opts.onCopyText(text);else{const clipboard=parent.ownerDocument.defaultView?.navigator.clipboard;if(!clipboard)throw Error('Clipboard unavailable');await clipboard.writeText(text);}copy.textContent='복사됨';}catch{copy.textContent='복사 실패';}parent.ownerDocument.defaultView?.setTimeout(()=>{copy.textContent='⧉';},1500);};
-  for(const type of ['pointerdown','pointerup','dblclick'])copy.addEventListener(type,e=>e.stopPropagation());copy.addEventListener('click',e=>{e.stopPropagation();void doCopy();});copy.addEventListener('keydown',e=>{const key=e as KeyboardEvent;if(key.key==='Enter'||key.key===' '){key.preventDefault();key.stopPropagation();void doCopy();}});
+  for(const type of ['pointerdown','pointerup','dblclick'])copy.addEventListener(type,e=>e.stopPropagation());copy.addEventListener('click',e=>{e.stopPropagation();void doCopy();});copy.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();e.stopPropagation();void doCopy();}});
   if(b.kind==='table'){
    const top=y+MD_TABLE_COPY_STRIP,all=[b.headers,...b.rows],xs:number[]=[];let offset=x;
    for(const w of b.colWs){xs.push(offset);offset+=w;}
@@ -49,7 +50,7 @@ export function paintRichBlocks(parent:SVGGElement,layout:RichLayout,opts:RichPa
    const label=s('text',{x:x+MD_CODE_PAD_X,y:y+b.headH*.7,'font-size':Math.max(9,b.codeFs-2),fill:'#64748B','font-family':'monospace'},g);label.textContent=b.lang||'Code';
    const r=b.render,rx=x+MD_CODE_PAD_X,ry=y+b.headH+MD_CODE_PAD_Y;
    if(r?.kind==='mermaid'&&r.src?.startsWith('data:image/svg+xml;base64,'))s('image',{x:rx,y:ry,width:r.w,height:r.h,href:r.src,'data-node-mermaid':b.ordinal},g);
-   else if(r?.kind==='html'){const box=s('foreignObject',{x:rx,y:ry,width:r.w,height:r.h,'data-node-html':b.ordinal},g),frame=parent.ownerDocument.createElement('iframe');frame.title='HTML 미리보기';frame.setAttribute('sandbox','');frame.setAttribute('referrerpolicy','no-referrer');frame.tabIndex=-1;frame.style.cssText='display:block;border:0;pointer-events:none;width:'+r.nw+'px;height:'+r.nh+'px;transform-origin:0 0;transform:scale('+(r.w/r.nw)+')';frame.srcdoc=r.html??htmlBlockDoc(b.code.join('\n'),parent.ownerDocument);box.appendChild(frame);}
+   else if(r?.kind==='html'){const box=s('foreignObject',{x:rx,y:ry,width:r.w,height:r.h,'data-node-html':b.ordinal},g),frame=createIn(parent.ownerDocument,'iframe');frame.title='HTML 미리보기';frame.setAttribute('sandbox','');frame.setAttribute('referrerpolicy','no-referrer');frame.tabIndex=-1;frame.style.cssText='display:block;border:0;pointer-events:none;width:'+r.nw+'px;height:'+r.nh+'px;transform-origin:0 0;transform:scale('+(r.w/r.nw)+')';frame.srcdoc=r.html??htmlBlockDoc(b.code.join('\n'),parent.ownerDocument);box.appendChild(frame);}
    else b.code.forEach((line,j)=>{const text=s('text',{x:x+MD_CODE_PAD_X,y:y+b.headH+MD_CODE_PAD_Y+b.lineH*(j+.78),'font-size':b.codeFs,fill:'#334155','font-family':"ui-monospace, 'Cascadia Mono', Consolas, monospace",'xml:space':'preserve'},g);text.textContent=line;});
    g.appendChild(copy);
   }

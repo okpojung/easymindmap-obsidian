@@ -6,13 +6,18 @@ export const MINIMAP_WINDOW_KEY = 'obsidian.easymindmap.minimap.window.v1';
 export const defaultMinimapWindow = (): MinimapWindowState => ({ pin: 'user', point: null });
 export function parseMinimapWindow(raw: string | null): MinimapWindowState {
   try {
-    const s = JSON.parse(raw ?? 'null');
-    if (!s || !['user', 'right', 'left'].includes(s.pin)) return defaultMinimapWindow();
-    const p = s.point;
-    const result: MinimapWindowState = { pin: s.pin, point: p && Number.isFinite(p.x) && Number.isFinite(p.y)
+    const parsed: unknown = JSON.parse(raw ?? 'null');
+    if (!parsed || typeof parsed !== 'object') return defaultMinimapWindow();
+    const s = parsed as { pin?: unknown; point?: unknown; size?: unknown };
+    const pin = s.pin;
+    if (pin !== 'user' && pin !== 'right' && pin !== 'left') return defaultMinimapWindow();
+    const num = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
+    const p = s.point as { x?: unknown; y?: unknown } | null | undefined;
+    const result: MinimapWindowState = { pin, point: p && num(p.x) && num(p.y)
       ? { x: Math.max(0, Math.min(1e7, p.x)), y: Math.max(0, Math.min(1e7, p.y)) } : null };
-    if (s.size && Number.isFinite(s.size.w) && Number.isFinite(s.size.h) && s.size.w > 0 && s.size.h > 0) {
-      result.size = { w: Math.round(Math.max(132, Math.min(640, s.size.w))), h: Math.round(Math.max(96, Math.min(480, s.size.h))) };
+    const size = s.size as { w?: unknown; h?: unknown } | null | undefined;
+    if (size && num(size.w) && num(size.h) && size.w > 0 && size.h > 0) {
+      result.size = { w: Math.round(Math.max(132, Math.min(640, size.w))), h: Math.round(Math.max(96, Math.min(480, size.h))) };
     }
     return result;
   } catch { return defaultMinimapWindow(); }

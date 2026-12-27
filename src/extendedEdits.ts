@@ -10,6 +10,7 @@ const MAX_TEXT = 500, MAX_ITEMS = 500, MAX_DEPTH = 12;
 
 // 줄 주입/숨은 제어문자/빈 제목을 허용하지 않는다. 입력을 임의로 잘라내지 않는다.
 function titleOf(value: unknown): string | null {
+// eslint-disable-next-line no-control-regex -- rejects control characters in outline titles
   if (typeof value !== 'string' || value.length > MAX_TEXT || /[\x00-\x1f\x7f\u2028\u2029]/.test(value)) return null;
   return value.trim() || null;
 }

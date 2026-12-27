@@ -266,7 +266,7 @@ export function nodeContext(map: { root?: unknown }): VarContext | undefined {
       return c;
     };
     const addCenter = (root: TNode, branches: TNode[]) => {
-      const r = conv({ ...root, children: [] } as TNode, 0);
+      const r = conv({ ...root, children: [] }, 0);
       r.kids = branches.map((b) => conv(b, 1));
       roots!.push(r);
     };

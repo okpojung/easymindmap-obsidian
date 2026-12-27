@@ -14,7 +14,7 @@ const MANAGED = new Set(['layout', 'spacing-x', 'spacing-y', 'settings', 'templa
 function fail(): never { throw new Error('unsafe preferences'); }
 const clamp = (n: unknown, lo: number, hi: number): number => typeof n === 'number' && Number.isFinite(n) ? Math.max(lo, Math.min(hi, n)) : fail();
 function layout(v: unknown): LayoutType { const s = typeof v === 'string' ? expandTemplateId(v) : undefined; return s && LAYOUTS.has(s) ? s as LayoutType : fail(); }
-const plain = (v: unknown): v is Record<string, any> => !!v && typeof v === 'object' && !Array.isArray(v) && [Object.prototype, null].includes(Object.getPrototypeOf(v));
+const plain = (v: unknown): v is Record<string, unknown> => { if (!v || typeof v !== 'object' || Array.isArray(v)) return false; const proto: unknown = Object.getPrototypeOf(v); return proto === Object.prototype || proto === null; };
 function bounded(v: unknown, depth = 0, count = { n: 0 }): void {
   if (++count.n > 2048 || depth > 12) fail();
   if (v === null || typeof v === 'boolean') return;
@@ -27,9 +27,9 @@ function bounded(v: unknown, depth = 0, count = { n: 0 }): void {
 // JSON.parse alone silently drops duplicate object keys. Refuse that lossy input.
 function parseSettingsJSON(text: string): unknown {
   if (text.length > 32768) fail();
-  const parsed = JSON.parse(text);
+  const parsed: unknown = JSON.parse(text);
   const stack: (Set<string> | null)[] = [];
-  const tokens = /"(?:[^"\\]|\\.)*"|[{}\[\]:,]/g;
+  const tokens = /"(?:[^"\\]|\\.)*"|[{}[\]:,]/g;
   let token: RegExpExecArray | null;
   while ((token = tokens.exec(text))) {
     const t = token[0];
@@ -37,22 +37,23 @@ function parseSettingsJSON(text: string): unknown {
     else if (t === '[') stack.push(null);
     else if (t === '}' || t === ']') stack.pop();
     else if (t[0] === '"' && /^\s*:/.test(text.slice(tokens.lastIndex))) {
-      const keys = stack[stack.length - 1]; const key = JSON.parse(t);
-      if (!keys || keys.has(key)) fail(); keys.add(key);
+      const keys = stack[stack.length - 1]; const key: unknown = JSON.parse(t);
+      if (typeof key !== 'string' || !keys || keys.has(key)) fail(); keys.add(key);
     }
   }
   return parsed;
 }
 function settings(v: unknown): MapSettings {
   bounded(v); if (!plain(v) || JSON.stringify(v).length > 32768) fail();
-  const s = JSON.parse(JSON.stringify(v));
+  const s: Record<string, unknown> = structuredClone(v);
   // Freeform canvas: the original model stores a canvas mode plus center positions.
   // Markdown has no coordinates, so they live in this bounded settings JSON:
   // freePos[0] = first center, freePos[k+1] = SampleMap.centers[k]; null = automatic.
   if ('canvasMode' in s && s.canvasMode !== 'mindmap' && s.canvasMode !== 'freeform') fail();
   if ('freePos' in s) {
-    if (!Array.isArray(s.freePos) || s.freePos.length > 64) fail();
-    s.freePos = s.freePos.map((p: unknown) => {
+    const fp = s.freePos;
+    if (!Array.isArray(fp) || fp.length > 64) fail();
+    s.freePos = (fp as unknown[]).map((p: unknown) => {
       if (p === null) return null;
       if (!plain(p) || Object.keys(p).some(k => k !== 'dx' && k !== 'dy')) fail();
       const round = (n: unknown) => Math.round(clamp(n, -1e6, 1e6) * 10) / 10;
@@ -62,16 +63,19 @@ function settings(v: unknown): MapSettings {
   const font = (f: unknown, note = false) => {
     if (!plain(f)) fail();
     if ('size' in f) f.size = clamp(f.size, 8, 72);
+    // eslint-disable-next-line no-control-regex -- font family names must not contain CR, LF or NUL
     if ('family' in f && (typeof f.family !== 'string' || f.family.length > 256 || /[\r\n\x00]/.test(f.family))) fail();
-    if (!note && 'align' in f && !['left', 'center', 'right'].includes(f.align)) fail();
+    if (!note && 'align' in f && !(['left', 'center', 'right'] as unknown[]).includes(f.align)) fail();
   };
   for (const key of ['levelFonts', 'levelShapes', 'levelLayouts']) {
     if (!(key in s)) continue;
-    if (!Array.isArray(s[key]) || s[key].length > 5) fail();
-    s[key].forEach((x: unknown, i: number) => {
+    const raw = s[key];
+    if (!Array.isArray(raw) || raw.length > 5) fail();
+    const arr = raw as unknown[];
+    arr.forEach((x: unknown, i: number) => {
       if (key === 'levelFonts') font(x);
       else if (x != null) {
-        if (key === 'levelLayouts') s[key][i] = layout(x);
+        if (key === 'levelLayouts') arr[i] = layout(x);
         else if (typeof x !== 'string' || !SHAPES.has(x)) fail();
       }
     });
@@ -80,19 +84,20 @@ function settings(v: unknown): MapSettings {
   return s;
 }
 // Merge unknown future keys instead of silently discarding them in a partial edit.
-function merge(a: any, b: any): any {
-  if (Array.isArray(b)) return b.map((x, i) => plain(x) && plain(a?.[i]) ? merge(a[i], x) : x);
+const indexInto = (v: unknown, i: number): unknown => Array.isArray(v) ? (v as unknown[])[i] : plain(v) ? v[String(i)] : undefined;
+function merge(a: unknown, b: unknown): unknown {
+  if (Array.isArray(b)) return (b as unknown[]).map((x, i) => { const prior = indexInto(a, i); return plain(x) && plain(prior) ? merge(prior, x) : x; });
   if (!plain(b)) return b;
-  const out = { ...(plain(a) ? a : {}) };
-  for (const k of Object.keys(b)) out[k] = plain(b[k]) ? merge(out[k], b[k]) : Array.isArray(b[k]) ? merge(out[k], b[k]) : b[k];
+  const out: Record<string, unknown> = { ...(plain(a) ? a : {}) };
+  for (const k of Object.keys(b)) out[k] = plain(b[k]) || Array.isArray(b[k]) ? merge(out[k], b[k]) : b[k];
   return out;
 }
-const stable = (v: any): string => JSON.stringify(v, (_k, x) => plain(x) ? Object.fromEntries(Object.keys(x).sort().map(k => [k, x[k]])) : x);
+const stable = (v: unknown): string => JSON.stringify(v, (_k: string, x: unknown) => plain(x) ? Object.fromEntries(Object.keys(x).sort().map(k => [k, x[k]])) : x);
 interface Entry { key: string; line: number; end: number; indent: number; from: number; to: number; raw: string; children: Entry[] }
 interface Doc { open: number; close: number; entries: Entry[] }
 function scalar(raw: string): string {
   if (!raw) return '';
-  if (raw[0] === '"') { const x = JSON.parse(raw); return typeof x === 'string' ? x : fail(); }
+  if (raw[0] === '"') { const x: unknown = JSON.parse(raw); return typeof x === 'string' ? x : fail(); }
   if (raw[0] === "'") { if (!/^'(?:[^']|'')*'$/.test(raw)) fail(); return raw.slice(1, -1).replace(/''/g, "'"); }
   if (/^[{[|>&*!]/.test(raw)) fail();
   return raw;
@@ -146,7 +151,7 @@ function core(m: Model, doc: Doc | null): MapPreferences {
   const source = doc ? ['```emm', ...m.lines.slice(doc.open + 1, doc.close).map(l => l.slice(0, valueEnd(l))), '```'].join('\n') : '';
   const d = readDeclaration(source);
   const safeLayout = (v: unknown) => { try { return layout(v); } catch { return undefined; } };
-  const put = (a: any[], i: number, v: any, empty: any = null) => { i = Math.min(i, 4); while (a.length <= i) a.push(empty); a[i] = v; };
+  const put = <T,>(a: T[], i: number, v: T, empty: T = null as T): void => { i = Math.min(i, 4); while (a.length <= i) a.push(empty); a[i] = v; };
   if (d.template) p.template = expandTemplateId(d.template);
   if (!d.levels) {
     const patterns: Record<string, LayoutType[]> = { 'tree-progtree': ['tree-right', 'process-tree-right', 'tree-right', 'process-tree-right'], 'progtree-tree': ['process-tree-right', 'tree-right'] };
@@ -154,16 +159,17 @@ function core(m: Model, doc: Doc | null): MapPreferences {
     if (pat) { p.layout = pat[0]; p.settings.levelLayouts = [null, ...Array.from({ length: 4 }, (_, i) => pat[Math.min(i + 1, pat.length - 1)])]; }
     else p.layout = safeLayout(p.template) ?? p.layout;
   } else {
-    const layouts: any[] = [], shapes: any[] = [], fonts: any[] = [];
+    const layouts: (LayoutType | null)[] = [], shapes: (ShapeType | null)[] = [], fonts: { size?: number }[] = [];
     let ll: [number, LayoutType] | undefined, ls: [number, ShapeType] | undefined, lf: [number, number] | undefined;
     for (const lv of Object.keys(d.levels).map(Number).sort((a, b) => a - b)) {
       const s = d.levels[lv], l = safeLayout(s.layout);
       // Root layout is the global fallback, not an explicit child-level override.
       if (l) { if (lv === 1) p.layout = l; if (lv > 1 && l !== 'kanban' && l !== 'timeline' && l !== 'timeline-center') { put(layouts, lv - 1, l); ll = [lv, l]; } }
-      if (SHAPES.has(s.shape)) { put(shapes, lv - 1, s.shape); ls = [lv, s.shape as ShapeType]; }
+      if (SHAPES.has(s.shape)) { put(shapes, lv - 1, s.shape as ShapeType); ls = [lv, s.shape as ShapeType]; }
       const n = Number(s.font); if (s.font && Number.isFinite(n) && n > 0) { put(fonts, lv, { size: clamp(n, 8, 72) }, {}); lf = [lv, clamp(n, 8, 72)]; }
     }
-    for (const [a, last] of [[layouts, ll], [shapes, ls]] as const) if (last) for (let i = Math.min(last[0], 4); i <= 4; i++) if (a[i] == null) put(a, i, last[1]);
+    const backfill = <T,>(a: (T | null)[], last: [number, T] | undefined): void => { if (last) for (let i = Math.min(last[0], 4); i <= 4; i++) if (a[i] == null) put(a, i, last[1]); };
+    backfill(layouts, ll); backfill(shapes, ls);
     if (lf) for (let i = Math.min(lf[0] + 1, 4); i <= 4; i++) if (!fonts[i]?.size) put(fonts, i, { size: lf[1] }, {});
     if (layouts.length) p.settings.levelLayouts = layouts;
     if (shapes.length) p.settings.levelShapes = shapes;
@@ -180,6 +186,7 @@ function read(m: Model, doc: Doc | null): MapPreferences {
     if (e.key === 'spacing-x') p.spacingX = clamp(Number(v), .9, 3);
     if (e.key === 'spacing-y') p.spacingY = clamp(Number(v), .9, 3);
     if (e.key === 'settings') { if (v.length > 32768) fail(); p.settings = settings(parseSettingsJSON(v)); }
+    // eslint-disable-next-line no-control-regex -- template ids must not contain CR, LF or NUL
     if (e.key === 'template') { if (v.length > 128 || /[\r\n\x00]/.test(v)) fail(); p.template = v; }
   }
   return p;
@@ -190,9 +197,9 @@ export function readPreferences(m: Model): MapPreferences {
 export function effectiveLayout(m: Model, i: number | null, prefs: MapPreferences): LayoutType {
   if (i == null || !Number.isInteger(i) || !m.flat[i]) return prefs.layout;
   const seen = new Set<number>(); let at = i;
-  while (at >= 0 && m.flat[at] && !seen.has(at)) { seen.add(at); const n = m.flat[at]; if (n.node.layoutType) { try { return layout(n.node.layoutType); } catch {} } at = n.parent; }
+  while (at >= 0 && m.flat[at] && !seen.has(at)) { seen.add(at); const n = m.flat[at]; if (n.node.layoutType) { try { return layout(n.node.layoutType); } catch { /* 선언의 알 수 없는 레이아웃은 무시한다 */ } } at = n.parent; }
   const a = prefs.settings.levelLayouts; const d = m.flat[i].depth;
-  if (a && d > 0) for (let k = Math.min(d, a.length - 1, 4); k >= 1; k--) if (a[k]) { try { return layout(a[k]); } catch {} }
+  if (a && d > 0) for (let k = Math.min(d, a.length - 1, 4); k >= 1; k--) if (a[k]) { try { return layout(a[k]); } catch { /* 설정의 알 수 없는 레이아웃은 무시한다 */ } }
   return prefs.layout;
 }
 export function planPreferences(m: Model, patch: Partial<MapPreferences>): PlanResult {
@@ -206,15 +213,20 @@ export function planPreferences(m: Model, patch: Partial<MapPreferences>): PlanR
     if ('spacingY' in patch) next.spacingY = clamp(patch.spacingY, .9, 3);
     if ('settings' in patch) {
       bounded(patch.settings);
-      const merged = merge(before.settings, patch.settings);
+      const merged = merge(before.settings, patch.settings) as Record<string, unknown>;
       // Arrays replace their known fields; retain only future fields from old entries.
       if (plain(patch.settings) && Array.isArray(patch.settings.levelFonts)) {
+        const mergedFonts = merged.levelFonts;
         patch.settings.levelFonts.forEach((font, i) => {
-          if (plain(font)) for (const key of ['size', 'family', 'align']) if (!(key in font)) delete merged.levelFonts[i][key];
+          if (!plain(font)) return;
+          const target = Array.isArray(mergedFonts) ? (mergedFonts as unknown[])[i] : undefined;
+          if (!plain(target)) return;
+          for (const key of ['size', 'family', 'align']) if (!(key in font)) delete target[key];
         });
       }
       next.settings = settings(merged);
     }
+    // eslint-disable-next-line no-control-regex -- template ids must not contain CR, LF or NUL
     if ('template' in patch) { if (typeof patch.template !== 'string' || patch.template.length > 128 || /[\r\n\x00]/.test(patch.template)) fail(); next.template = patch.template; }
     const changes: Change[] = []; const additions = new Map<number, string[]>();
     const add = (at: number, text: string) => additions.set(at, [...(additions.get(at) ?? []), text]);
@@ -242,8 +254,8 @@ export function planPreferences(m: Model, patch: Partial<MapPreferences>): PlanR
         // Font indexing is intentionally source level = font array index.
         if (field === 'layout' && lv === 1) continue;
         const index = Math.min(field === 'font' ? lv : lv - 1, 4);
-        const prev = field === 'font' ? (old[index] as any)?.size : old[index];
-        const value = field === 'font' ? (array[index] as any)?.size : array[index];
+        const prev = field === 'font' ? (old[index] as { size?: number } | null | undefined)?.size : old[index];
+        const value = field === 'font' ? (array[index] as { size?: number } | null | undefined)?.size : array[index];
         const entry = ls?.children.find(e => e.key === String(lv));
         const existing = entry?.children.find(e => e.key === field);
         // Missing trailing entries and explicit nulls are replacement-array resets.

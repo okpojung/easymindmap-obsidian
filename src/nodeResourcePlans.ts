@@ -29,6 +29,7 @@ function plain(v: unknown): v is Record<string, unknown> {
   return typeof v === 'object' && v !== null && Object.getPrototypeOf(v) === Object.prototype;
 }
 function text(v: unknown, limit: number): v is string {
+// eslint-disable-next-line no-control-regex -- rejects control characters in resource names and paths
   return typeof v === 'string' && v.length > 0 && v.length <= limit && v.trim() === v && !/[\u0000-\u001f\u007f\u2028\u2029]/.test(v);
 }
 function urlKey(v: string): string {
@@ -84,8 +85,8 @@ function decode(s: string): Local {
   for (const token of s.matchAll(/"(?:\\.|[^"\\])*"|[{}]/g)) {
     const t=token[0];
     if(t==='{') scopes.push(new Set()); else if(t==='}') scopes.pop();
-    else if(/^\s*:/.test(s.slice(token.index!+t.length))) {
-      const k: string=JSON.parse(t), keys=scopes[scopes.length-1];
+    else if(/^\s*:/.test(s.slice(token.index+t.length))) {
+      const parsedRaw: unknown=JSON.parse(t); const k=typeof parsedRaw==='string'?parsedRaw:invalid(), keys=scopes[scopes.length-1];
       if(!keys || keys.has(k) || ['__proto__','prototype','constructor'].includes(k)) invalid();
       keys.add(k);
     }
@@ -149,8 +150,8 @@ export function readNodeResources(m: Model, target: number|string): NodeResource
  * array. Preserve even escaped strings, whitespace and key order of all sibling members. */
 function memberPatch(raw:string,key:keyof Local,array:string,action:ResourceAction):string {
   let depth=0,start=-1,active=false;
-  for(const tok of raw.matchAll(/"(?:\\.|[^"\\])*"|[{}\[\]]/g)) {
-    const at=tok.index!, s=tok[0];
+  for(const tok of raw.matchAll(/"(?:\\.|[^"\\])*"|[{}[\]]/g)) {
+    const at=tok.index, s=tok[0];
     if(s[0]==='"') { if(depth===1) active=JSON.parse(s)===key; continue; }
     if(s==='['||s==='{') {if(depth===1&&active&&s==='[')start=at; depth++;}
     else {depth--; if(depth===1&&s===']'&&start!==-1){
@@ -158,9 +159,9 @@ function memberPatch(raw:string,key:keyof Local,array:string,action:ResourceActi
       if(key==='localAttachments') {
         // Retain the exact spelling, member order and spacing of every untouched reference.
         const old=raw.slice(start+1,at), items:string[]=[]; let level=0,pos=0;
-        for(const x of old.matchAll(/"(?:\\.|[^"\\])*"|[{}\[\],]/g)) {
+        for(const x of old.matchAll(/"(?:\\.|[^"\\])*"|[{}[\],]/g)) {
           const v=x[0]; if(v==='['||v==='{')level++; else if(v===']'||v==='}')level--;
-          else if(v===','&&!level){items.push(old.slice(pos,x.index));pos=x.index!+1;}
+          else if(v===','&&!level){items.push(old.slice(pos,x.index));pos=x.index+1;}
         }
         if(old.trim())items.push(old.slice(pos));
         if(action.kind==='attachment-add')items.push(JSON.stringify(validAttachment(action.attachment)));

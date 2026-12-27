@@ -101,7 +101,7 @@ export function findEmmBlock(lines: string[], from: number): EmmBlock | null {
 function unquote(k: string): string {
   const t = k.trim();
   if (t.startsWith('"')) {
-    try { return JSON.parse(t); } catch { return t.slice(1, -1); }
+    try { const parsed: unknown = JSON.parse(t); return typeof parsed === 'string' ? parsed : t.slice(1, -1); } catch { return t.slice(1, -1); }
   }
   if (t.startsWith("'") && t.endsWith("'")) return t.slice(1, -1).replace(/''/g, "'");
   return t;
@@ -144,12 +144,13 @@ export function readStyles(lines: string[], b: EmmBlock): { styles: Map<string, 
     if (!kv || ind !== 4) continue;
     const raw = kv[2].trim().replace(/\s+#.*$/, '');
     let v = raw.replace(/^["']|["']$/g, '');
-    if (raw.startsWith('"')) { try { v = JSON.parse(raw); } catch { /* 원문은 그대로 보존 */ } }
+    if (raw.startsWith('"')) { try { const parsed: unknown = JSON.parse(raw); if (typeof parsed === 'string') v = parsed; } catch { /* 원문은 그대로 보존 */ } }
     const extended = EXTENDED_STYLE_FIELDS[kv[1] as keyof typeof EXTENDED_STYLE_FIELDS];
     if (extended) {
       const parsed = parseExtendedStyleValue(extended, kv[2]);
       if (parsed !== undefined) (st as unknown as Record<string, unknown>)[extended] = parsed;
     }
+    // eslint-disable-next-line no-control-regex -- stored icon tokens must not contain control characters
     if (kv[1] === 'icon' && v && v.length<=64 && !/[\x00-\x1f\x7f]/.test(v)) st.icon=v;
     if (kv[1] === 'icon-side' && (v==='left'||v==='right')) st.iconSide=v;
     if (kv[1] === 'side' && (v === 'left' || v === 'right')) st.side = v;
@@ -178,6 +179,7 @@ export function renderSection(styles: Map<string, NodeStyle>, nl: string): strin
       const v = s[STYLE_FIELDS[key]];
       if (v === undefined || v === null || v === '' || (key === 'collapsed' && v === false)) return null;
       if ((key === 'side'||key==='icon-side') && v !== 'left' && v !== 'right') return null;
+      // eslint-disable-next-line no-control-regex -- icon tokens from the emm block must not contain control characters
       if(key==='icon'&&(typeof v!=='string'||v.length>64||/[\x00-\x1f\x7f]/.test(v)))return null;
       const extended = EXTENDED_STYLE_FIELDS[key as keyof typeof EXTENDED_STYLE_FIELDS];
       if (extended && !isExtendedStyleValue(extended, v)) return null;

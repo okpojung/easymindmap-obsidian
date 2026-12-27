@@ -8,7 +8,7 @@ import { coreStyleToNodeStyle, type CoreStyleV03 } from './styleContract';
 import { planPreferences, readPreferences, PREFERENCE_LAYOUTS, type MapPreferences } from './preferences';
 
 const refusal = (): PlanResult => ({ refuse: 'verify' });
-const stable = (x: unknown) => JSON.stringify(x, (_k, v) => v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.keys(v).sort().map(k => [k, v[k]])) : v);
+const stable = (x: unknown) => JSON.stringify(x, (_k: string, v: unknown) => v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.keys(v).sort().map(k => [k, (v as Record<string, unknown>)[k]])) : v);
 const notes = (m: Model) => stable(m.flat.map(f => [f.path, f.parent, f.node.text, (f.node.notes ?? []).filter(n => !(n.type === 'code_block' && String((n as {lang?:string}).lang).toLowerCase() === 'emm')).map(({id: _id, ...note}) => note)]));
 function targets(m: Model, ids: string[]): number[] | null {
   if (Array.isArray(ids)) ids = ids.map(id => id === 'root' && !m.byId.has(id) ? m.flat.find(f => f.parent < 0)!.node.id : id);
@@ -100,7 +100,8 @@ export function planOriginalTemplate(m: Model, template: OriginalTemplate): Plan
     if (!tpl?.root || !Array.isArray(tpl.branches) || tpl.canvasMode === 'freeform') return refusal();
     const levelStyles: (CoreStyleV03 | undefined)[] = [], layouts: (LayoutType | undefined)[] = [];
     let count = 0;
-    const walk = (nodes: any[], depth: number) => {
+    interface TplWalkNode { style?: CoreStyleV03; layoutType?: LayoutType; children?: TplWalkNode[] }
+    const walk = (nodes: TplWalkNode[], depth: number) => {
       if (depth > 128) throw new Error('template depth');
       for (const n of nodes) {
         if (++count > 20000) throw new Error('template count');
@@ -124,7 +125,7 @@ export function planOriginalTemplate(m: Model, template: OriginalTemplate): Plan
       if (!inFirst(f.idx)) continue; // Original applyTemplateStyles does not replace secondary centers.
       const base = f.depth === 0 ? tpl.root.style : levelStyles[Math.min(f.depth, Math.max(1, levelStyles.length - 1))];
       const converted = coreStyleToNodeStyle(base ?? {}), patch: Partial<NodeStyle> = {};
-      for (const field of fields) (patch as any)[field] = converted[field];
+      for (const field of fields) (patch as Record<string, unknown>)[field] = (converted as Record<string, unknown>)[field];
       if (f.depth === 0) {
         if (tpl.root.textAlign !== undefined) patch.align = tpl.root.textAlign;
         if (tpl.root.layoutType !== undefined) patch.layout = tpl.root.layoutType;
@@ -139,7 +140,7 @@ export function planOriginalTemplate(m: Model, template: OriginalTemplate): Plan
       if (patch.layout !== undefined && !hierarchy(patch.layout)) return refusal();
       put(styles, f.path, patch);
     }
-    const settings: any = { ...tpl.settings };
+    const settings: Record<string, unknown> = { ...tpl.settings };
     // Known settings replace, while unknown future metadata remains owned by the note.
     for (const key of ['levelFonts','levelShapes','levelLayouts']) if (!(key in settings)) settings[key] = [];
     const prefs: Partial<MapPreferences> = { settings, template: template.id };

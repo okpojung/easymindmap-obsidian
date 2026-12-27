@@ -12,7 +12,7 @@ import { rich } from '../../i18n/rich';
 
 // 폰 대화상자 규칙(data-mm-*) — 불러오기만 하면 CSS 가 한 번 들어간다
 
-export function MultiAddDialog({t,parentLabel,ownerDocument,onClose,onSubmit,dialogKey}:{t:ThemeTokens;dialogKey:string;parentLabel:string;ownerDocument:Document;onClose():void;onSubmit(items:OutlineItem[]):Promise<boolean>}) {
+export function MultiAddDialog({t,parentLabel,ownerDocument,onClose,onSubmit,dialogKey}:{t:ThemeTokens;dialogKey:string;parentLabel:string;ownerDocument:Document;onClose:()=>void;onSubmit:(items:OutlineItem[])=>Promise<boolean>}) {
  const tr=useTr(),open=true;const [busy,setBusy]=useState(false),[error,setError]=useState('');
  const setOpen=(value:boolean)=>{if(!value&&!busy)onClose();};
   const [text, setText] = useState('');
@@ -71,7 +71,7 @@ export function MultiAddDialog({t,parentLabel,ownerDocument,onClose,onSubmit,dia
           onKeyDown={(e) => {
             e.stopPropagation();if(e.nativeEvent.isComposing)return;
             if (e.key === 'Escape') { e.preventDefault(); setOpen(false); }
-            if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); submit(); }
+            if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); void submit(); }
             // Tab 은 포커스를 옮기지 않고 **들여쓰기 두 칸**을 넣는다(Shift+Tab 은 뺀다)
             // — "스페이스 또는 탭으로 들여쓰기" (2026-09-08 요청)
             if (e.key === 'Tab') {
@@ -114,7 +114,7 @@ export function MultiAddDialog({t,parentLabel,ownerDocument,onClose,onSubmit,dia
             }}
           >{tr('common.cancel')}</button>
           <button
-            onClick={submit}
+            onClick={() => { void submit(); }}
             disabled={lineCount === 0||lineCount>500||busy} data-testid="multi-add-save"
             style={{
               padding: '7px 16px', borderRadius: 7, fontSize: 12.5, fontWeight: 600,

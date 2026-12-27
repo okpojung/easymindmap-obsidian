@@ -1,5 +1,6 @@
 import type {ConnectorRow} from './connectorPlans';
 import {arrowHead, connectorJumps, connectorMid, connectorPath, connectorPoints, jumpRadius, labelBox, type CBox, type CPoint} from '../vendor/emm-ui/editor/canvas/connectorGeometry';
+import { createIn } from './domFactory';
 export type {CBox} from '../vendor/emm-ui/editor/canvas/connectorGeometry';
 
 export interface ConnectorDrawOptions {
@@ -40,7 +41,7 @@ export function drawConnectors(host:SVGGElement, rows:readonly ConnectorRow[], b
   const hitSize=doc.defaultView?.matchMedia?.('(pointer: coarse)').matches?24:14;
   let ctx:CanvasRenderingContext2D|null|undefined;
   function textWidth(s:string){
-    if(ctx===undefined){try{ctx=doc.createElement('canvas').getContext('2d');}catch{ctx=null;}if(ctx)ctx.font=`500 ${FONT}px ${FAMILY}`;}
+    if(ctx===undefined){try{ctx=createIn(doc,'canvas').getContext('2d');}catch{ctx=null;}if(ctx)ctx.font=`500 ${FONT}px ${FAMILY}`;}
     const w=ctx?.measureText(s).width;return w!==undefined&&coord(w)&&w>=0?w:s.length*FONT*0.6;
   }
   function interactive(el:SVGElement, number:number,owner:SVGGElement){

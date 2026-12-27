@@ -53,8 +53,8 @@ export function tagRowCount(tags: string[], nodeW: number, inset = TAG_INSET): n
 
 // NodeRenderer lock badge: centred at node.bottom + 14 with half-height 9, so
 // it reaches ~23px below the box. Plus the same breathing room as tags.
-const LOCK_BADGE_BOTTOM = 23; // node bottom → lock badge bottom (offset 14 + half 9)
-const LOCK_BOTTOM_PAD = 6;
+// Historical geometry for the lock badge (offset 14 + half 9 → 23px below node
+// bottom, 6px pad); kept as prose because the constants are currently unused.
 
 interface DecoratedNode {
   tags?: string[];

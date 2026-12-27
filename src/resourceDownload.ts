@@ -15,15 +15,19 @@ export interface ResourceDownloadNative {
 }
 /** This is the only native loader. No module acquisition during import or on mobile. */
 function nativeFor(doc:Document):ResourceDownloadNative|undefined {
- const w=doc.defaultView as (Window&{process?:{versions?:{electron?:string};platform?:string};require?:(name:string)=>any})|null;
+ const w=doc.defaultView as (Window&{process?:{versions?:{electron?:string};platform?:string};require?:(name:string)=>unknown})|null;
  try{const platform=w?.process?.platform;
   if(!w?.process?.versions?.electron||typeof w.require!=='function'||!(platform==='win32'||platform==='darwin'||platform==='linux'))return;
-  const remote=w.require('@electron/remote'),fs=w.require('node:fs/promises');
-  if(typeof remote?.dialog?.showSaveDialog!=='function'||typeof fs?.open!=='function'||typeof remote.getCurrentWindow!=='function')return;
-  return {platform,choose(name){const parent=remote.getCurrentWindow();if(!parent)throw Error('no owner window');return remote.dialog.showSaveDialog(parent,{title:'새 파일로 다운로드',buttonLabel:'새 파일로 저장',defaultPath:name});},open:(p,flags,mode)=>fs.open(p,flags,mode)};
+  interface RemoteLike {dialog?:{showSaveDialog?:(parent:unknown,options:{title:string;buttonLabel:string;defaultPath:string})=>ReturnType<ResourceDownloadNative['choose']>};getCurrentWindow?:()=>unknown}
+  interface FsLike {open?:ResourceDownloadNative['open']}
+  const remote=w.require('@electron/remote') as RemoteLike|null|undefined,fsp=w.require('node:fs/promises') as FsLike|null|undefined;
+  const showSaveDialog=remote?.dialog?.showSaveDialog,getCurrentWindow=remote?.getCurrentWindow,openFile=fsp?.open;
+  if(typeof showSaveDialog!=='function'||typeof openFile!=='function'||typeof getCurrentWindow!=='function')return;
+  return {platform,choose(name){const parent=getCurrentWindow();if(!parent)throw Error('no owner window');return showSaveDialog(parent,{title:'새 파일로 다운로드',buttonLabel:'새 파일로 저장',defaultPath:name});},open:(p,flags,mode)=>openFile(p,flags,mode)};
  }catch{return;}
 }
 function destination(path:string,platform:ResourceDownloadNative['platform'],name:string){
+// eslint-disable-next-line no-control-regex -- rejects control and bidi-override characters in download paths
  if(typeof path!=='string'||path.length>4096||/[\x00-\x1f\x7f\u202a-\u202e\u2066-\u2069]/.test(path))return false;
  const windows=platform==='win32';
  if(windows?!/^[a-z]:[\\/]/i.test(path):(!path.startsWith('/')||path.startsWith('//')||/^\/(dev|proc|sys)(\/|$)/.test(path)))return false;

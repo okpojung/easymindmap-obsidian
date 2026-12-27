@@ -104,7 +104,7 @@ export interface MindNode {
   children?: MindNode[];
 }
 
-export interface SampleLeaf extends MindNode {}
+export type SampleLeaf = MindNode;
 
 export interface SampleBranch extends MindNode {
   colorKey: NodeColorKey;

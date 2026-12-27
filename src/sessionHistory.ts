@@ -51,7 +51,7 @@ export class SessionHistory {
     const createdAt=stamp && text.length+id.length+stamp.length<=room?stamp:undefined;
     const units=text.length+id.length+(createdAt?.length??0);
     while(this.entries.length&&(this.entries.length>=this.limits.maxRows||this.units+units>this.limits.maxCodeUnits))this.units-=this.entries.shift()!.units;
-    const row:SessionRow=Object.freeze({id,documentKey:this.key!,title:'관측한 원문',...(createdAt?{createdAt}:{})});
+    const row:SessionRow=Object.freeze({id,documentKey:this.key,title:'관측한 원문',...(createdAt?{createdAt}:{})});
     this.entries.push({row,text,units,generation:this.generation});this.units+=units;this.tracked=true;return this.capture();
   }
   /** Newest first. No synthetic versions, snapshot text or mutable entries exposed. */

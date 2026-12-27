@@ -19,6 +19,7 @@ const fields=['from','to','shape','width','color','dash','arrows','fromSide','to
 const side=['auto','top','bottom','left','right'];
 const enums:Record<string,readonly string[]>={shape:['elbow','rounded'],dash:['solid','dashed','dotted'],arrows:['none','end','start','both'],fromSide:side,toSide:side,labelPlace:['center','above','below','branch'],labelShape:['none','rounded','rectangle','pill','ellipse']};
 const known=(k:string)=>fields.some(f=>f===k);
+// eslint-disable-next-line no-control-regex -- rejects control characters in connector field values
 const clean=(v:unknown):v is string=>typeof v==='string'&&v.length>0&&v.length<=2048&&v===v.trim()&&!/[\x00-\x1f\x7f\u2028\u2029]/.test(v);
 function validate(data:Record<string,unknown>):ConnectorSpec {
   for(const [k,v] of Object.entries(data)){
@@ -52,9 +53,9 @@ function section(m:Model):Section {
   for(;end<b.close;end++){
     const l=m.lines[end];if(!l.trim()||l.trimStart().startsWith('#'))continue;
     if(/^[A-Za-z][\w-]*\s*:/.test(l))break;
-    const n=/^  ([1-9]\d*):[ \t]*$/.exec(l);
+    const n=/^ {2}([1-9]\d*):[ \t]*$/.exec(l);
     if(n){const id=Number(n[1]);if(!Number.isSafeInteger(id)||ids.has(id))fail('duplicate-or-invalid-number');ids.add(id);entry={number:id,line:end,props:new Map()};entries.push(entry);continue;}
-    const hit=/^    ([a-zA-Z0-9][\w-]*):([ \t]*)(\S(?:.*?\S)?)[ \t]*$/.exec(l);
+    const hit=/^ {4}([a-zA-Z0-9][\w-]*):([ \t]*)(\S(?:.*?\S)?)[ \t]*$/.exec(l);
     if(!hit||!entry)return fail('unsupported-entry-syntax');const [,k,,raw]=hit;
     if(entry.props.has(k)||['constructor','prototype','__proto__'].includes(k))fail('duplicate-or-unsafe-field:'+k);
     const quote=raw[0]==='"'||raw[0]==="'"?raw[0]:'';
@@ -70,7 +71,7 @@ function sorted(o:Record<string,unknown>){return JSON.stringify(Object.entries(o
 function projection(m:Model,sec:Section){const p=paths(m);const canon=readDeclaration(m.text).connectors??[];
   if(canon.length!==sec.entries.length)fail('parser-section-disagreement');
   return sec.entries.map((e,i)=>{const raw=Object.fromEntries([...e.props].map(([k,v])=>[k,v.value]));if(sorted(canon[i])!==sorted(raw))fail('parser-entry-disagreement');
-    const data:Record<string,unknown>={},unknown:Record<string,string>=Object.create(null);
+    const data:Record<string,unknown>={},unknown=Object.create(null) as Record<string,string>;
     for(const [k,v] of Object.entries(raw)){if(!known(k)){unknown[k]=v;continue;}if(k==='width'||k==='offset'){if(!/^-?(?:\d+(?:\.\d+)?|\.\d+)(?:e[+-]?\d+)?$/i.test(v))fail('invalid-'+k);data[k]=Number(v);}else data[k]=v;}
     const spec=validate(data),fromIndex=resolve(m,p,spec.from),toIndex=resolve(m,p,spec.to);if(fromIndex===toIndex)fail('self-connector');return {number:e.number,spec,fromIndex,toIndex,unknown};});
 }

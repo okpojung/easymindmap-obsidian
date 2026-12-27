@@ -12,7 +12,7 @@ import { buildMdTable } from '../node-renderer/tableData';
 import { parseMdTable, splitPipeCells } from '../node-renderer/mdTable';
 
 // 구분선 행 — `-` 가 하나라도 있어야 한다(`|  |  |` 같은 빈 행은 구분선이 아니다, 2026-11-08)
-const SEP_RE = /^(?=[^-]*-)[\s|:\-]+$/;
+const SEP_RE = /^(?=[^-]*-)[\s|:-]+$/;
 
 /** 팝업이 돌려준 GFM 표 → 노트 표 블록 원문 */
 export function noteTableFromMd(md: string): string {

@@ -44,7 +44,7 @@ function placeSubtree(
   centerY: number,
   parentId: string,
   out: LaidOutNode[],
-  parentColorKey?: string,
+  parentColorKey?: LaidOutNode['parentColorKey'],
   side: 'left' | 'right' = 'right',
 ): number {
   const size = measureNode(node, depth);
@@ -54,7 +54,7 @@ function placeSubtree(
   out.push({
     ...node,
     // 거울상(왼쪽)이면 hierarchy-left 로 표시 — EdgeRenderer 가 왼쪽 변에 선을 댄다
-    layoutType: side === 'left' ? ('hierarchy-left' as LayoutType) : HIERARCHY_TAG,
+    layoutType: side === 'left' ? 'hierarchy-left' : HIERARCHY_TAG,
     x,
     y: centerY,
     w: size.w,
@@ -67,7 +67,7 @@ function placeSubtree(
     depth,
     parent: parentId,
     side,
-    parentColorKey: parentColorKey as any,
+    parentColorKey,
   });
 
   // Reserve room below for this node's tag chips so the next sibling in the
@@ -109,7 +109,7 @@ export function layoutHierarchyChildren(
   anchorDepth: number,
   parentId: string,
   out: LaidOutNode[],
-  parentColorKey?: string,
+  parentColorKey?: LaidOutNode['parentColorKey'],
   anchorH = 0,
   side: 'left' | 'right' = 'right',
 ): void {

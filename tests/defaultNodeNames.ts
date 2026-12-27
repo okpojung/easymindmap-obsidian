@@ -1,4 +1,8 @@
-import assert from 'node:assert/strict';
+// Self-contained assert helpers keep this test free of Node type dependencies.
+const assert = {
+  ok(cond: unknown, message?: string): void { if (!cond) throw new Error(message ?? 'assert.ok failed'); },
+  equal(actual: unknown, expected: unknown, message?: string): void { if (actual !== expected) throw new Error(message ?? `assert.equal failed: ${String(actual)} !== ${String(expected)}`); },
+};
 import {DefaultNodeNames} from '../src/defaultNodeNames';
 import {MapController} from '../src/controller';
 import {planAddChild,planAddSibling,planRename} from '../src/edits';

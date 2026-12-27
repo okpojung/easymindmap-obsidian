@@ -22,7 +22,6 @@ import { useState } from 'react';
 import type { ThemeTokens } from '../../components/design-tokens/theme';
 import type { LayoutType } from '../../model';
 import type { MindNode, SampleMap } from '../../model';
-import { I } from '../../components/icons';
 import { LayoutGlyph, type LayoutGlyphType } from '../../components/icons/LayoutGlyph';
 import { normalizeLayoutType } from '../../layout/normalizeLayoutType';
 import { InspectorSection } from './InspectorSection';
@@ -47,34 +46,34 @@ interface LayoutOption {
 
 const LAYOUTS: LayoutOption[] = [
   {
-    key: 'radial-bidirectional' as LayoutType,
+    key: 'radial-bidirectional',
     label: 'inspector.layout.opt.radialBoth',
     glyph: 'both-radial',
     rootOnly: true,
   },
   {
-    key: 'radial-right' as LayoutType,
+    key: 'radial-right',
     label: 'inspector.layout.opt.radialRight',
     glyph: 'radial-right',
   },
   {
-    key: 'tree-right' as LayoutType,
+    key: 'tree-right',
     label: 'inspector.layout.opt.treeRight',
     glyph: 'tree-right',
   },
   {
-    key: 'tree-down' as LayoutType,
+    key: 'tree-down',
     label: 'inspector.layout.opt.treeDown',
     glyph: 'tree-down',
     rootOnly: true,
   },
   {
-    key: 'hierarchy-right' as LayoutType,
+    key: 'hierarchy-right',
     label: 'inspector.layout.opt.hierarchyRight',
     glyph: 'hierarchy-right',
   },
   {
-    key: 'process-tree-right' as LayoutType,
+    key: 'process-tree-right',
     label: 'inspector.layout.opt.processTreeRight',
     glyph: 'process-tree-right',
   },
@@ -82,18 +81,18 @@ const LAYOUTS: LayoutOption[] = [
     // 시간배치 — **하위 노드에도 걸 수 있다** (2026-08-07 요청으로 제한
     // 해제). 고른 노드가 축의 시작점이 되고 그 자식들이 오른쪽으로
     // 늘어선다 (SubtreeStrategy 'timeline' case).
-    key: 'timeline' as LayoutType,
+    key: 'timeline',
     label: 'inspector.layout.opt.timeline',
     glyph: 'timeline',
   },
   {
     // 시간배치(중앙노드) — 축이 노드들을 관통한다. 위와 같이 서브트리 가능.
-    key: 'timeline-center' as LayoutType,
+    key: 'timeline-center',
     label: 'inspector.layout.opt.timelineCenter',
     glyph: 'timeline-center',
   },
   {
-    key: 'kanban' as LayoutType,
+    key: 'kanban',
     label: 'inspector.layout.opt.kanban',
     glyph: 'kanban',
     rootOnly: true,
@@ -145,7 +144,7 @@ export function LayoutTab({ t }: { t: ThemeTokens }) {
   const setSpacingY = useEditorUiStore((s) => s.setSpacingY);
   const resetSpacing = useEditorUiStore((s) => s.resetSpacing);
 
-  const mapIsKanban = normalizeLayoutType(layoutType) === ('kanban' as LayoutType);
+  const mapIsKanban = normalizeLayoutType(layoutType) === ('kanban');
 
   // 선택 없음(또는 사라진 id) = "맵 전체" 스코프 (2026-07 사용성 개선):
   // 큰 맵에서 중심 노드를 찾아 선택하지 않아도, 아무것도 선택하지 않은
@@ -174,7 +173,7 @@ export function LayoutTab({ t }: { t: ThemeTokens }) {
   const activeLayoutType = normalizeLayoutType(
     centerScope
       ? (centerRoot?.layoutType ?? layoutType)
-      : subtreeScope ? effectiveLayoutOf(map, selectedId!, layoutType) : layoutType,
+      : subtreeScope ? effectiveLayoutOf(map, selectedId, layoutType) : layoutType,
   );
 
   const optionDisabled = (option: LayoutOption): boolean => {

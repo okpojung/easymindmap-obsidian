@@ -20,7 +20,7 @@ const ctx = {
  },
 };
 // Deterministic canvas validates actual family/weight propagation, without jsdom.
-Object.defineProperty(globalThis,'document',{configurable:true,writable:true,value:{createElement:(tag:string) => {eq(tag,'canvas','canvas measurement');return {getContext:()=>ctx};}}});
+Object.defineProperty(globalThis,'document',{configurable:true,writable:true,value:{createElement:(tag:string) => {eq(tag,'canvas','canvas measurement');return {getContext:()=>ctx};},createElementNS:(_ns:string,tag:string) => {eq(tag,'canvas','canvas measurement');return {getContext:()=>ctx};}}});
 try {
  setLevelFontConfig(); setLevelShapeConfig();
  const base=sizeNodeForText('baseline',1);

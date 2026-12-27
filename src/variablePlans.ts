@@ -25,7 +25,9 @@ function bounded(s: string): void {
   if (s.length > VARIABLE_LIMITS.bytes || new TextEncoder().encode(s).length > VARIABLE_LIMITS.bytes) fail();
 }
 function definition(v: unknown): VariableDefinition {
-  if (!v || typeof v !== 'object' || ![Object.prototype, null].includes(Object.getPrototypeOf(v))) fail();
+  if (!v || typeof v !== 'object') fail();
+  const proto: unknown = Object.getPrototypeOf(v);
+  if (proto !== Object.prototype && proto !== null) fail();
   const fields = new Map<string, unknown>();
   for (const k of Reflect.ownKeys(v)) {
     if (typeof k !== 'string' || !['name', 'type', 'format', 'value'].includes(k)) fail();
@@ -57,11 +59,11 @@ function list(v: unknown): VariableDefinition[] {
 function payload(raw: string): {defs: VariableDefinition[]; length: number} {
   if (!raw.startsWith('[')) fail();
   const stack: (Set<string> | null)[] = [];
-  const tokens = /"(?:\\.|[^"\\])*"|[\[\]{}]/g;
+  const tokens = /"(?:\\.|[^"\\])*"|[[\]{}]/g;
   // Bound the tokenizer even for an unclosed, oversize field.
   const head = raw.slice(0, VARIABLE_LIMITS.bytes + 1);
   for (const hit of head.matchAll(tokens)) {
-    const tok = hit[0], end = hit.index! + tok.length;
+    const tok = hit[0], end = hit.index + tok.length;
     if (tok === '[' || tok === '{') {
       if (stack.length >= 2) fail(); // only [ {scalar fields}, ... ]
       stack.push(tok === '[' ? null : new Set());
@@ -73,7 +75,9 @@ function payload(raw: string): {defs: VariableDefinition[]; length: number} {
         return {defs: list(JSON.parse(json)), length: end};
       }
     } else if (/^[ \t]*:/.test(head.slice(end))) {
-      const keys = stack[stack.length - 1], key: string = JSON.parse(tok);
+      const keys = stack[stack.length - 1], parsedKey: unknown = JSON.parse(tok);
+      if (typeof parsedKey !== 'string') fail();
+      const key = parsedKey;
       if (!keys || keys.has(key)) fail();
       keys.add(key);
     }
@@ -133,7 +137,7 @@ function usage(m: Model, defs: VariableDefinition[]): Map<string, VariableUsage>
     // identifiers. Never evaluate expressions, including malformed ones.
     for (const t of source.matchAll(/"(?:[^"]|"")*"|(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?|[A-Za-z_가-힣][A-Za-z0-9_.가-힣]*/g)) {
       const name = t[0];
-      if (!/^[A-Za-z_가-힣]/.test(name) || /^(TRUE|FALSE)$/i.test(name) || name === v.name || /^\s*\(/.test(source.slice(t.index! + name.length))) continue;
+      if (!/^[A-Za-z_가-힣]/.test(name) || /^(TRUE|FALSE)$/i.test(name) || name === v.name || /^\s*\(/.test(source.slice(t.index + name.length))) continue;
       refs.add(name);
     }
     for (const name of refs) get(name).formulas.push(v.name);

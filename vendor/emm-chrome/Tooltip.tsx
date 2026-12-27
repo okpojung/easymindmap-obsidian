@@ -16,18 +16,18 @@ export const TooltipButton = forwardRef<HTMLButtonElement, Props>(function Toolt
   const timer = useRef<ReturnType<typeof setTimeout>>();
   const [point, setPoint] = useState<{ x: number; y: number; above: boolean } | null>(null);
   const label = (title || ariaLabel || '').replace(/\s+/g, ' ').trim();
-  const hide = () => { clearTimeout(timer.current); setPoint(null); };
+  const hide = () => { window.clearTimeout(timer.current); setPoint(null); };
   const show = () => {
-    clearTimeout(timer.current);
+    window.clearTimeout(timer.current);
     if (!label) return;
-    timer.current = setTimeout(() => {
+    timer.current = window.setTimeout(() => {
       const box = anchor.current?.getBoundingClientRect();
       if (!box) return;
       const above = box.bottom + 42 > window.innerHeight;
       setPoint({ x: Math.max(8, Math.min(box.left + box.width / 2, window.innerWidth - 8)), y: above ? box.top - 7 : box.bottom + 7, above });
     }, 400);
   };
-  useEffect(() => () => clearTimeout(timer.current), []);
+  useEffect(() => () => window.clearTimeout(timer.current), []);
   useEffect(() => {
     if (!point) return;
     const key = (event: KeyboardEvent) => { if (event.key === 'Escape') hide(); };

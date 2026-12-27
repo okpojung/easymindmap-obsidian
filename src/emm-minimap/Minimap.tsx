@@ -118,7 +118,8 @@ export function Minimap({ t, nodes, W, H, CX, CY, compact, onClose, zoom, panX, 
       const canvas = el.closest('.emm-chrome-viewport')?.querySelector<SVGSVGElement>('.emm-chrome-canvas > .emm-svg');
       if (!canvas) return;
       setHold(false);
-      canvas.dispatchEvent(new (ownerWindow as Window & typeof globalThis).WheelEvent('wheel', minimapForwardWheelInit(e, canvas.getBoundingClientRect())));
+      const WheelCtor = (ownerWindow as Window & { WheelEvent: typeof WheelEvent }).WheelEvent;
+      canvas.dispatchEvent(new WheelCtor('wheel', minimapForwardWheelInit(e, canvas.getBoundingClientRect())));
     };
     el.addEventListener('wheel', onWheel, { passive: false });
     return () => el.removeEventListener('wheel', onWheel);

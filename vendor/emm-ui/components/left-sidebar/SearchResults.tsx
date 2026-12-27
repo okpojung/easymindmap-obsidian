@@ -1,4 +1,4 @@
-import type { CSSProperties, RefObject, KeyboardEvent } from 'react';
+import type { RefObject, KeyboardEvent } from 'react';
 import type { ThemeTokens } from '../design-tokens/theme';
 import { I } from '../icons';
 import { flattenNodeText } from '../../editor/node-renderer/searchText';
@@ -49,7 +49,7 @@ export function SearchResults({ t, query, results, selectedId, onChoose, listId,
         style={{ display: 'block', textAlign: 'left', width: '100%', fontFamily: 'inherit', boxSizing: 'border-box',
           padding: '8px 10px', marginBottom: 4, cursor: 'pointer', background: activeIndex === index ? t.primarySoft : 'transparent',
           border: `1px solid ${activeIndex === index ? t.primaryBorder : 'transparent'}`, borderRadius: 6,
-          ['--row-hover' as string]: t.primarySoft, ['--row-hover-bd' as string]: t.primaryBorder } as CSSProperties}>
+          ['--row-hover' as string]: t.primarySoft, ['--row-hover-bd' as string]: t.primaryBorder }}>
         <div style={{ fontSize: 13, fontWeight: 500, color: t.text, marginBottom: 2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
           {r.kinds.map(k => { const b = SEARCH_KIND_BADGE[k] ?? { bg: t.border, fg: t.text }; return <span key={k} data-search-kind={k}
             style={{ display: 'inline-block', fontSize: 9.5, fontWeight: 700, lineHeight: '14px', padding: '0 5px', borderRadius: 4, marginRight: 4, background: b.bg, color: b.fg, verticalAlign: 'text-bottom' }}>{LABEL[k] ? tr(LABEL[k]) : k}</span>; })}

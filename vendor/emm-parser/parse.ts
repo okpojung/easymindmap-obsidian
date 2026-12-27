@@ -100,7 +100,7 @@ function attachmentKindOf(name: string): AttachmentKind {
 const MD_LINK_RE = /(!?)\[([^\]]*)\]\(([^)\s]+)(?:\s+"[^"]*")?\)/g;
 
 // 표 구분선 행 — | --- | :--: | 등
-const TABLE_SEP_RE = /^[\s|:\-]+$/;
+const TABLE_SEP_RE = /^[\s|:-]+$/;
 
 // 파이프 행 → 셀. GFM 대로 `\\|` 는 열 구분이 아니라 셀 안의 `|` 이며, 원문
 // 그대로(`\\|`) 남긴다 — 앱의 표 파서가 표시할 때 `|` 로 되돌린다 (2026-09-17)
@@ -901,6 +901,7 @@ export function parseMarkdownToMap(
       .map((src) => ({ src, w: 0, h: 0, afterLine: 0 })),
   ];
 
+  const rootSrcLine = firstRoot._srcLine; // [obsidian-plugin patch]
   return {
     title,
     root: {
@@ -908,7 +909,7 @@ export function parseMarkdownToMap(
       text: rootText || title,
       colorKey: 'root',
       side: 'center',
-      ...((firstRoot as { _srcLine?: number })._srcLine !== undefined ? { _srcLine: (firstRoot as { _srcLine?: number })._srcLine } : {}), // [obsidian-plugin patch]
+      ...(rootSrcLine !== undefined ? { _srcLine: rootSrcLine } : {}), // [obsidian-plugin patch]
       ...(firstRoot.links?.length ? { links: firstRoot.links } : {}),
       ...(first.rootNotes.length ? { notes: first.rootNotes } : {}),
       ...(first.rootAttachments.length ? { attachments: first.rootAttachments } : {}),

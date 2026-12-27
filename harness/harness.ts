@@ -5,6 +5,7 @@
 import { MapController, type Host } from '../src/controller';
 import { applyChanges } from '../src/model';
 import { MapRenderer } from '../src/render';
+import { createIn } from '../src/domFactory';
 
 const SAMPLE = `# 프로젝트 계획
 
@@ -54,7 +55,7 @@ const host: Host = {
     left.setSelectionRange(pos, pos + (lines[line]?.length ?? 0));
   },
   renderMarkdown: (el, md) => {
-    const pre = document.createElement('pre');
+    const pre = createIn(document, 'pre');
     pre.textContent = md;
     el.appendChild(pre);
   },
@@ -83,4 +84,4 @@ window.emmHarness = {
   ctl,
   text: () => left.value,
   setText: (t: string) => { left.value = t; ctl.setText(t); },
-} as never;
+};

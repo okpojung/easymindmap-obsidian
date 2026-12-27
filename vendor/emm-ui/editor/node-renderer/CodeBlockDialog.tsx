@@ -21,8 +21,12 @@ import { filterCodeLanguages, useCodeLanguages } from '../../services/codeLangua
 const LINE_NUM_KEY = 'emm.code.lineNumbers';
 const CODE_FONT_STACK = "ui-monospace, 'Cascadia Mono', 'Consolas', 'D2Coding', monospace";
 
+// Resolved lazily: components shadow `window` with the dialog's owner window, and
+// Node-based test bundles import this module where no global window exists.
+const hostWindow = () => window;
+
 export function CodeBlockDialog({
-  ownerDocument=globalThis.document,dialogKey,
+  ownerDocument=window.document,dialogKey,
   t,
   initialLang,
   initialCode,
@@ -36,7 +40,7 @@ export function CodeBlockDialog({
   onCancel: () => void;
   onSave: (lang: string, code: string) => Promise<boolean>;
 }) {
-  const document=ownerDocument,window=document.defaultView??globalThis.window,navigator=window.navigator;
+  const document=ownerDocument,window=document.defaultView??hostWindow(),navigator=window.navigator;
   const [busy,setBusy]=useState(false),busyRef=useRef(false),[saveError,setSaveError]=useState('');
   const onCancel=()=>{if(!busyRef.current)cancel();};
   const tr = useTr();
@@ -310,7 +314,7 @@ export function CodeBlockDialog({
           <button
             type="button"
             data-testid="code-dialog-save"
-            onClick={save}
+            onClick={() => { void save(); }}
             disabled={!canSave||busy}
             style={{
               padding: '7px 16px', borderRadius: 7, border: 'none',

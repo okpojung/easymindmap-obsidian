@@ -99,7 +99,7 @@ function place(
   depth: number,
   parentId: string,
   out: LaidOutNode[],
-  parentColorKey?: string,
+  parentColorKey?: LaidOutNode['parentColorKey'],
 ): void {
   const x = left + m.w / 2;
   const y = top + m.h / 2;
@@ -119,7 +119,7 @@ function place(
     depth,
     parent: parentId,
     side: 'down',
-    parentColorKey: parentColorKey as any,
+    parentColorKey,
   });
 
   if (m.children.length === 0) return;
@@ -146,7 +146,7 @@ export function layoutProcessChildren(
   anchorDepth: number,
   parentId: string,
   out: LaidOutNode[],
-  parentColorKey?: string,
+  parentColorKey?: LaidOutNode['parentColorKey'],
   anchorReserve = 0,
 ): void {
   const measured = stages.map((stage) => measure(stage, anchorDepth + 1));

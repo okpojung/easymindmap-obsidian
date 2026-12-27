@@ -20,5 +20,5 @@ export function builtinTemplates(lang:Lang): MapTemplate[] {
  return items.map(([id,k,en,layout,levels])=>({id,name:ko?k:en,desc:ko?'내용은 유지하고 배치·레벨 속성만 적용합니다.':'Apply layout and level styling without changing content.',layout,preferences:{layout,spacingX:1,spacingY:1,settings:{...base(),levelLayouts:levels??[null,null,null,null,null]},template:id}}));
 }
 export function templateSnapshot(name:string,p:MapPreferences):MapTemplate {
- return {id:`user-${Date.now()}-${Math.random().toString(36).slice(2,8)}`,name:name.trim().slice(0,80),desc:'이 보관함 플러그인에 저장한 맵 설정',layout:p.layout,preferences:JSON.parse(JSON.stringify(p)),user:true};
+ return {id:`user-${Date.now()}-${Math.random().toString(36).slice(2,8)}`,name:name.trim().slice(0,80),desc:'이 보관함 플러그인에 저장한 맵 설정',layout:p.layout,preferences:structuredClone(p),user:true};
 }

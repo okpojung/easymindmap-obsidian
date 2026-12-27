@@ -40,7 +40,7 @@ const FENCE = /^---[ \t]*$/;
  * 수평선으로 시작하는 평범한 문서이므로 **아무것도 걷어내지 않는다.**
  */
 export function readFrontMatter(md: string): FrontMatterResult {
-  const text = String(md || '').replace(/^﻿/, '');
+  const text = String(md || '').replace(/^\uFEFF/, '');
   const lines = text.replace(/\r\n?/g, '\n').split('\n');
 
   if (!lines.length || !FENCE.test(lines[0])) {

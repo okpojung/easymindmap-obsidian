@@ -4,6 +4,7 @@ import type {ResourceDownload} from './resourceDownload';
 import type {ResourceRow} from './emm-ui/resource-panel-types';
 import {isVaultResourcePath,RESOURCE_LIMITS,type ResourceAttachment} from './nodeResourcePlans';
 import {askResourceMdName} from './resourceHostDialogs';
+import { createIn } from './domFactory';
 
 export const RESOURCE_HOST_LIMITS=Object.freeze({files:8,perFile:16*1024*1024,total:32*1024*1024});
 const noDownload='이 호스트에는 저장 위치와 완료를 확인할 수 있는 다운로드 API가 없습니다.';
@@ -26,6 +27,7 @@ function safePath(path:string,configDir:string){
 }
 export function isDownloadableResourcePath(p:string,configDir:string):boolean{return safePath(p,configDir)&&!!(viewType(p)||copyOnly.has(ext(p)));}
 function safeUrl(text:string):URL {
+// eslint-disable-next-line no-control-regex -- rejects control and bidi-override characters in link URLs
  requireValue(typeof text==='string'&&text.length<=RESOURCE_LIMITS.url&&!/[\s\\\x00-\x1f\x7f\u202a-\u202e\u2066-\u2069]/.test(text)&&!/%(?:0[0-9a-f]|1[0-9a-f]|7f)/i.test(text),'안전한 링크 형식이 아닙니다.');
  if(/^mailto:/i.test(text))requireValue(/^mailto:[A-Z0-9._+-]+@[A-Z0-9-]+(?:\.[A-Z0-9-]+)+$/i.test(text),'메일 링크는 헤더 없는 단일 주소만 지원합니다.');
  else requireValue(/^https?:\/\/[^/?#@]+(?:[/?#]|$)/i.test(text),'HTTP(S) 또는 단일 mailto 링크만 열 수 있습니다.');
@@ -66,7 +68,7 @@ export function createResourceHost(app:Pick<App,'vault'|'fileManager'|'workspace
    const f=await vault.create(p,'');created.push(f);current(ctx);const actual=receipt(f,expected);current(ctx);requireValue(await ctx.commitReferences([actual]),'Markdown 파일을 만들었지만 참조를 저장하지 못했습니다.');saved=true;await show(ctx,f);return true;
   }catch(e){if(saved){notice('Markdown 파일과 참조는 저장했습니다. 문서 열기만 완료하지 못했습니다: '+created[0].path);return true;}return failed(e,created);}
  }
- async function open(ctx:ResourceIOContext,row:ResourceRow){try{validateSource(ctx);requireValue(row.nodeId===ctx.nodeId,'선택한 행이 바뀌었습니다.');if(row.kind==='link'){const url=safeUrl(row.url).href;current(ctx);if(opts.openExternal){requireValue(await opts.openExternal(url,ctx.ownerDocument),'외부 링크 열기가 거절되었습니다.');}else{const doc=ctx.ownerDocument,a=doc.createElement('a');a.href=url;a.target='_blank';a.rel='noopener noreferrer';a.hidden=true;current(ctx);doc.body.append(a);try{current(ctx);a.click();}finally{a.remove();}}return true;}
+ async function open(ctx:ResourceIOContext,row:ResourceRow){try{validateSource(ctx);requireValue(row.nodeId===ctx.nodeId,'선택한 행이 바뀌었습니다.');if(row.kind==='link'){const url=safeUrl(row.url).href;current(ctx);if(opts.openExternal){requireValue(await opts.openExternal(url,ctx.ownerDocument),'외부 링크 열기가 거절되었습니다.');}else{const doc=ctx.ownerDocument,a=createIn(doc,'a');a.href=url;a.target='_blank';a.rel='noopener noreferrer';a.hidden=true;current(ctx);doc.body.append(a);try{current(ctx);a.click();}finally{a.remove();}}return true;}
    requireValue(row.path&&validPath(row.path),'허용되지 않는 보관함 참조입니다.');const p=row.source==='markdown'?folder(ctx.documentKey)+row.path:row.path;requireValue(validPath(p)&&viewType(p),'이 파일 형식 또는 경로는 열 수 없습니다.');current(ctx);const file=vault.getFileByPath(p);requireValue(file&&file.path===p,'보관함에서 정확한 파일을 찾지 못했습니다.');await show(ctx,file);return true;
   }catch(e){return failed(e,[]);}}
  return {capabilities:{download:opts.download?true:noDownload},files:writeFiles,newMd,open,async download(ctx,row){
@@ -74,10 +76,10 @@ export function createResourceHost(app:Pick<App,'vault'|'fileManager'|'workspace
    try{validateSource(ctx);requireValue(row.nodeId===ctx.nodeId&&row.path&&validPath(row.path),'다운로드할 파일 행 또는 경로를 확인할 수 없습니다.');const p=row.source==='markdown'?folder(ctx.documentKey)+row.path:row.path;
     requireValue(isDownloadableResourcePath(p,vault.configDir),'이 경로 또는 파일 형식은 다운로드할 수 없습니다.');current(ctx);const f=vault.getFileByPath(p);requireValue(f&&f.path===p,'보관함에서 정확한 파일을 찾지 못했습니다.');return await opts.download(ctx,vault,f,notice);
    }catch(e){return failed(e,[]);}},
-  async copy(ctx,row){try{current(ctx);requireValue(row.nodeId===ctx.nodeId,'선택한 행이 바뀌었습니다.');safeUrl(row.url);const clip=ctx.ownerDocument.defaultView?.navigator.clipboard;requireValue(clip?.writeText,'이 창에서 클립보드 복사를 지원하지 않습니다.');current(ctx);await clip.writeText(row.url);return true;}catch(e){return failed(e,[]);}},
-  async paste(ctx,r){try{validateSource(ctx);requireValue(r.ownerDocument===ctx.ownerDocument&&r.nodeId===ctx.nodeId,'요청한 창 또는 노드가 바뀌었습니다.');const win=ctx.ownerDocument.defaultView,clip=win?.navigator.clipboard;
-    if(r.kind==='link'){requireValue(clip?.readText,'이 창에서 클립보드 텍스트 읽기를 지원하지 않습니다.');current(ctx);const s=await clip.readText();current(ctx);const u=safeUrl(s);requireValue(u.protocol!=='mailto:','저장용 URL 입력은 HTTP(S)만 지원합니다.');r.stageUrl(s);return true;}
-    requireValue(clip?.read&&win?.File,'이 창에서 클립보드 이미지 읽기를 지원하지 않습니다.');current(ctx);const items=await clip.read();current(ctx);requireValue(items.length>0&&items.length<=RESOURCE_HOST_LIMITS.files,'붙여넣을 이미지 개수를 확인하세요.');const files:File[]=[];let bytes=0;
+  copy: async (ctx,row)=>{try{current(ctx);requireValue(row.nodeId===ctx.nodeId,'선택한 행이 바뀌었습니다.');safeUrl(row.url);const clip=ctx.ownerDocument.defaultView?.navigator.clipboard;requireValue(typeof clip?.writeText==='function','이 창에서 클립보드 복사를 지원하지 않습니다.');current(ctx);await clip.writeText(row.url);return true;}catch(e){return failed(e,[]);}},
+  paste: async (ctx,r)=>{try{validateSource(ctx);requireValue(r.ownerDocument===ctx.ownerDocument&&r.nodeId===ctx.nodeId,'요청한 창 또는 노드가 바뀌었습니다.');const win=ctx.ownerDocument.defaultView,clip=win?.navigator.clipboard;
+    if(r.kind==='link'){requireValue(typeof clip?.readText==='function','이 창에서 클립보드 텍스트 읽기를 지원하지 않습니다.');current(ctx);const s=await clip.readText();current(ctx);const u=safeUrl(s);requireValue(u.protocol!=='mailto:','저장용 URL 입력은 HTTP(S)만 지원합니다.');r.stageUrl(s);return true;}
+    requireValue(typeof clip?.read==='function'&&!!win?.File,'이 창에서 클립보드 이미지 읽기를 지원하지 않습니다.');current(ctx);const items=await clip.read();current(ctx);requireValue(items.length>0&&items.length<=RESOURCE_HOST_LIMITS.files,'붙여넣을 이미지 개수를 확인하세요.');const files:File[]=[];let bytes=0;
     for(const item of items){current(ctx);const t=['image/png','image/jpeg','image/webp'].find(v=>item.types.includes(v));requireValue(t,'PNG, JPEG, WebP 클립보드 이미지만 지원합니다.');const b=await item.getType(t);current(ctx);requireValue(b.type===t&&b.size<=RESOURCE_HOST_LIMITS.perFile&&(bytes+=b.size)<=RESOURCE_HOST_LIMITS.total,'클립보드 이미지 형식 또는 크기 제한을 확인하세요.');files.push(new win.File([b],`clipboard-${uuid(ctx)}.${t.split('/')[1]}`,{type:t}));}return await writeFiles(ctx,'attach',files);
    }catch(e){return failed(e,[]);}}};
 }

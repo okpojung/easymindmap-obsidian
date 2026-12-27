@@ -82,7 +82,8 @@ export class MindMapView extends ItemView {
     this.ctl = new MapController(this.contentEl, this.host(), this.layout);
     // 전체화면에서는 맵 DOM이 leaf 밖으로 이동한다. 포커스 시에도 Obsidian의 단축키 대상은 이 맵이어야 한다.
     this.registerDomEvent(this.ctl.renderer.element, 'focusin', () => {
-      if (this.app.workspace.activeLeaf !== this.leaf) this.app.workspace.setActiveLeaf(this.leaf, { focus: false });
+      // Identity comparison against this view's own leaf; read structurally because getActiveViewOfType cannot compare a specific leaf.
+      if ((this.app.workspace as unknown as { activeLeaf: unknown }).activeLeaf !== this.leaf) this.app.workspace.setActiveLeaf(this.leaf, { focus: false });
     });
     if (this.filePath) await this.reload();
   }

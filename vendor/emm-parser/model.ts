@@ -168,6 +168,8 @@ export interface NodeAttachment {
 export interface MindNode {
   id: string;
   text: string;
+  /** 0-based source line of this node's heading/list item. [obsidian-plugin patch] */
+  _srcLine?: number;
 
   textAlign?: TextAlign;
   layoutType?: LayoutType;
@@ -223,7 +225,7 @@ export interface MindNode {
   children?: MindNode[];
 }
 
-export interface SampleLeaf extends MindNode {}
+export type SampleLeaf = MindNode;
 
 export interface SampleBranch extends MindNode {
   colorKey: NodeColorKey;

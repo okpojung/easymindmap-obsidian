@@ -22,12 +22,12 @@ export interface AttachmentMenuProps {
   compact?: boolean;
   canFiles: boolean | string;
   canNewMd: boolean | string;
-  onOpen?(): void;
-  onFiles(target: AttachmentTarget, files: readonly File[]): Promise<boolean>;
-  onNewMd(target: AttachmentTarget): Promise<boolean>;
-  onNote(target: AttachmentTarget, type: NoteKind, size?: { rows: number; cols: number }): Promise<boolean>;
+  onOpen?: () => void;
+  onFiles: (target: AttachmentTarget, files: readonly File[]) => Promise<boolean>;
+  onNewMd: (target: AttachmentTarget) => Promise<boolean>;
+  onNote: (target: AttachmentTarget, type: NoteKind, size?: { rows: number; cols: number }) => Promise<boolean>;
   /** Core 0f7f13ca: [첨부 추가] 맨 아래 "캘린더 추가…" — opens the host calendar dialog (no write here). */
-  onCalendar?(target: AttachmentTarget): void;
+  onCalendar?: (target: AttachmentTarget) => void;
 }
 
 const hostCopyByLang = {
@@ -63,7 +63,6 @@ export function placeAttachmentPopup(anchor: Box, size: { width: number; height:
 
 export function sameTarget(a: AttachmentTarget | null, b: AttachmentTarget | null) { return !!a && !!b && a.source === b.source && a.nodeId === b.nodeId && a.documentKey === b.documentKey; }
 
-const PAPERCLIP_PLUS = <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m9 15 7-7a3 3 0 0 0-4.2-4.2L4 11.6a5 5 0 0 0 7.1 7.1l4.4-4.4M7.6 13.6l6.7-6.7" /><path d="M19 15v7m-3.5-3.5h7" /></svg>;
 
 function useOwnedPopup(open: boolean, doc: Document, viewport: HTMLElement, trigger: React.RefObject<HTMLElement>, popup: React.RefObject<HTMLElement>, align: 'left' | 'right', deps: unknown[]) {
   const [pos, setPos] = useState<ReturnType<typeof placeAttachmentPopup> | null>(null);
@@ -86,7 +85,7 @@ function useOwnedPopup(open: boolean, doc: Document, viewport: HTMLElement, trig
   return pos;
 }
 
-function TableGrid({ t, doc, viewport, anchor, align, coarse, onPick, onClose }: { t: ThemeTokens; doc: Document; viewport: HTMLElement; anchor: React.RefObject<HTMLElement>; align: 'left' | 'right'; coarse: boolean; onPick(r: number, c: number): void; onClose(): void }) {
+function TableGrid({ t, doc, viewport, anchor, align, coarse, onPick, onClose }: { t: ThemeTokens; doc: Document; viewport: HTMLElement; anchor: React.RefObject<HTMLElement>; align: 'left' | 'right'; coarse: boolean; onPick: (r: number, c: number) => void; onClose: () => void }) {
   const { lang } = useChromeHost();
   const c = copyByLang[lang];
   const win = doc.defaultView ?? window;
@@ -159,16 +158,7 @@ export function AttachmentMenu(props: AttachmentMenuProps) {
     doc.addEventListener('pointerdown', away, true); return () => doc.removeEventListener('pointerdown', away, true);
   }, [notice, doc]);
   const fail = (e: unknown) => setNotice({ error: true, text: e instanceof Error && e.message ? e.message : c.failed });
-  const run = async (tg: AttachmentTarget, work: () => Promise<boolean>, okText: string | null) => {
-    const g = gen.current;
-    setBusy(true); setNotice(null);
-    try {
-      const done = await work();
-      if (!live(g, tg)) return;
-      if (done === true) { if (okText) setNotice({ error: false, text: okText }); } else setNotice({ error: true, text: c.failed });
-    } catch (e) { if (live(g, tg)) fail(e); }
-    finally { if (g === gen.current) setBusy(false); }
-  };
+  // (an unused async runner was removed in the 0.1.5 lint cleanup)
   const openNote = (type: NoteKind, size?: { rows: number; cols: number }) => {
     const tg = cur.current.target;
     if (!tg || readOnly || typeof props.onNote !== 'function') return;
@@ -197,7 +187,6 @@ export function AttachmentMenu(props: AttachmentMenuProps) {
     const reason = reasons[id];
     return <button type="button" role="menuitem" data-testid={testid} disabled={!!reason} aria-disabled={!!reason} title={reason ?? label} style={{ ...itemStyle, opacity: reason ? 0.45 : 1, cursor: reason ? 'default' : 'pointer' }} onClick={() => { if (!reason) onClick(); }}>{icon}{label}</button>;
   };
-  const iconBox = (n: React.ReactNode) => <span style={{ width: 24, display: 'inline-flex', justifyContent: 'center' }}>{n}</span>;
   const vw = Math.min(viewport.getBoundingClientRect().width || 9999, (doc.defaultView ?? window).innerWidth);
   return <span ref={box} data-attachment-add="" style={{ position: compact ? 'static' : 'relative', display: 'inline-flex' }}>
     <TooltipButton ref={trigger} type="button" data-testid="attachment-add" data-emm-icon-button="" aria-label={c.add} title={triggerReason} aria-description={triggerReason} aria-haspopup="menu" aria-expanded={open} disabled={!enabled}

@@ -22,7 +22,7 @@ export const TABLE_MAX_EM = 58;
 /** 한 열이 줄어들 수 있는 최소 폭(em) — 이보다 좁히면 한 줄에 두세 글자라 읽을 수 없다 */
 export const TABLE_MIN_COL_EM = 8;
 
-const CJK_RE = /[　-鿿가-힯＀-￯]/;
+const CJK_RE = /[\u3000-\u9FFF\uAC00-\uD7AF\uFF00-\uFFEF]/;
 const BR_RE = /<br\s*\/?>/gi;
 
 function charEm(ch: string): number {

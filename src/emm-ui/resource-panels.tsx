@@ -29,6 +29,7 @@ function linkDraft(proto: string, rest: string, label: string): ResourceLinkDraf
   const s = rest.trim();
   if (!s || /^[a-z][\w+.-]*:\/\//i.test(s) || /^(mailto|tel|javascript|data):/i.test(s)) return null;
   const url = proto + s;
+// eslint-disable-next-line no-control-regex -- rejects control characters and backslashes in pasted URLs
   if (!/^https?:\/\/[^/\\?#\s]+/i.test(url) || /[\s\\\x00-\x1f\x7f]/.test(url) || url.length > 2048) return null;
   try { new URL(url); } catch { return null; }
   return label.trim() ? { url, label:label.trim() } : { url };
@@ -63,7 +64,14 @@ export class ResourcePanel extends Component<Props,ReturnType<typeof initial>> {
     if(this.state.addOpen && ['add','files','paste','reference'].includes(a)&&this.state.addSnapshot!==this.props.snapshot)return '원문이 변경되었습니다. 추가 칸을 닫고 다시 여세요.';
     return refusal(this.props,a,r) || (this.state.busy ? '처리 중입니다.' : ''); }
   /** Run the host callback in the originating gesture, lock synchronously, never optimistically update rows. */
-  private async run(a:Action, work:()=>Promise<boolean>, row?:Row, done?:()=>void, navigation=false) {
+  /** Last in-flight host operation. Handlers stay void for React; contract tests await this instead. */
+  pending: Promise<unknown> = Promise.resolve();
+  private run(a:Action, work:()=>Promise<boolean>, row?:Row, done?:()=>void, navigation=false): Promise<void> {
+    const p = this.runImpl(a, work, row, done, navigation);
+    this.pending = p;
+    return p;
+  }
+  private async runImpl(a:Action, work:()=>Promise<boolean>, row?:Row, done?:()=>void, navigation=false) {
     if (!this.mounted || this.locked || this.reason(a,row)) return;
     const epoch = this.epoch, kind = this.props.kind;
     const relevant = () => this.mounted && (this.epoch === epoch || (navigation && kind === this.props.kind && this.props.selectedId === row?.nodeId));
@@ -103,7 +111,7 @@ export class ResourcePanel extends Component<Props,ReturnType<typeof initial>> {
       const name = d.label.trim();
       return this.run('edit',()=>edit.kind==='link' ? this.props.onEdit!({kind:'link',row:edit,draft:value!}) : this.props.onEdit!({kind:'reference-name',row:edit,...(edit.path!==undefined?{path:d.rest}:{}),name:edit.kind==='md'&&!mdName.test(name)? name+(edit.name.match(mdName)?.[0]??'.md'):name}),edit,()=>this.setState({edit:null}));
     };
-    return <form data-testid={edit?'res-editor':'link-form'} onSubmit={e=>{e.preventDefault(); return commit();}} style={stack}>
+    return <form data-testid={edit?'res-editor':'link-form'} onSubmit={e=>{e.preventDefault(); void commit();}} style={stack}>
       <input data-testid={edit?'res-edit-label':'link-add-label'} aria-label={isLink?'링크 표시 이름':'참조 표시 이름'} placeholder={isLink?'링크 표시 이름 (선택)':'참조 표시 이름'} value={d.label} maxLength={512} disabled={!!reason||edit?.source==='markdown'} onChange={e=>update({label:e.currentTarget.value})} style={this.styleInput()} />
       {isLink && <div style={flex}><select aria-label="주소 형식" value={d.proto} disabled={!!reason} onChange={e=>update({proto:e.currentTarget.value})} style={this.styleInput()}><option>https://</option><option>http://</option></select><input data-testid={edit?'res-edit-url':'link-add-url'} aria-label="주소" placeholder="www.example.com/…" value={d.rest} disabled={!!reason} onChange={e=>{const v=e.currentTarget.value; update(/^https?:\/\//i.test(v.trim())?split(v):{rest:v});}} style={{...this.styleInput(),flex:1}} /></div>}
       {edit?.source==='markdown'&&<small>원문 링크는 URL만 변경할 수 있습니다. 라벨은 원본 노트에서 변경하세요.</small>}
@@ -139,15 +147,15 @@ export class ResourcePanel extends Component<Props,ReturnType<typeof initial>> {
         if(!url){this.setState({error:'HTTP 또는 HTTPS 주소를 끌어 놓으세요.'}); return;}
         const sp=split(url), draft=linkDraft(sp.proto,sp.rest,this.state.add.label); this.setState({add:{...this.state.add,...sp}});
         if(!draft){this.setState({error:'올바른 주소가 아닙니다.'});return;}
-        return this.run('add',()=>this.props.onAdd!(nodeId,draft),undefined,()=>this.setState({addOpen:false,add:blank()}));
+        void this.run('add',()=>this.props.onAdd!(nodeId,draft),undefined,()=>this.setState({addOpen:false,add:blank()}));
       }}>주소를 여기에 끌어 놓으세요</div></> : <>
         {this.props.onReference && <><label style={{fontSize:11}}>기존 보관함 파일 경로<input data-testid="res-reference-path" placeholder={kind==='md'?'문서/메모.md':'자료/문서.pdf'} style={this.styleInput()} disabled={!!this.reason('reference')} value={this.state.referencePath} onChange={e=>this.setState({referencePath:e.currentTarget.value})}/></label>{this.button('res-reference-add','파일 복사 없이 참조 추가','참조 추가',this.reason('reference')||(!this.state.referencePath?'보관함 상대 경로를 입력하세요.':''),()=>this.run('reference',()=>this.props.onReference!(nodeId,this.state.referencePath),undefined,()=>this.setState({referencePath:'',addOpen:false})))}{this.hints(this.reason('reference'))}</>}
         {kind==='md' && <b style={{fontSize:10.5}}>MD 파일 붙이기</b>}
-        <button type="button" data-testid="res-picker" disabled={!!fileReason} title={fileReason || '파일 선택'} style={zone} onClick={()=>{if(!this.reason('files')) this.picker.current?.click();}} onDragOver={e=>e.preventDefault()} onDrop={e=>{e.preventDefault(); return this.sendFiles(Array.from(e.dataTransfer.files),nodeId,kind);}}>{kind==='md'?'MD 파일':'파일'} 선택 또는 끌어 놓기</button>
-        <input key={JSON.stringify([nodeId,kind])} ref={this.picker} data-testid="res-file-input" type="file" hidden multiple disabled={!!fileReason} accept={kind==='md'?'.md,.markdown,text/markdown':'.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv,.hwp,.hwpx,.zip,audio/*,video/*,image/*'} onChange={e=>this.sendFiles(Array.from(e.currentTarget.files??[]),nodeId,kind)}/>
+        <button type="button" data-testid="res-picker" disabled={!!fileReason} title={fileReason || '파일 선택'} style={zone} onClick={()=>{if(!this.reason('files')) this.picker.current?.click();}} onDragOver={e=>e.preventDefault()} onDrop={e=>{e.preventDefault(); void this.sendFiles(Array.from(e.dataTransfer.files),nodeId,kind);}}>{kind==='md'?'MD 파일':'파일'} 선택 또는 끌어 놓기</button>
+        <input key={JSON.stringify([nodeId,kind])} ref={this.picker} data-testid="res-file-input" type="file" hidden multiple disabled={!!fileReason} accept={kind==='md'?'.md,.markdown,text/markdown':'.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv,.hwp,.hwpx,.zip,audio/*,video/*,image/*'} onChange={e=>{void this.sendFiles(Array.from(e.currentTarget.files??[]),nodeId,kind);}}/>
         {!!this.state.files.length && <div style={{fontSize:11}}>{this.state.files.map(f=>f.name).join(', ')} {this.button('res-retry','선택 파일 다시 첨부','다시 시도',fileReason,()=>this.sendFiles(this.state.files,nodeId,kind))}</div>}
       </>}
-      {kind!=='md' && <button type="button" data-testid="res-paste" style={zone} disabled={!!pasteReason} title={pasteReason || labels.paste} onClick={e=>paste(e.currentTarget.ownerDocument)}>{kind==='link'?'클립보드의 주소 붙여넣기':'첨부파일로 이미지 붙여넣기'}</button>}
+      {kind!=='md' && <button type="button" data-testid="res-paste" style={zone} disabled={!!pasteReason} title={pasteReason || labels.paste} onClick={e=>{void paste(e.currentTarget.ownerDocument);}}>{kind==='link'?'클립보드의 주소 붙여넣기':'첨부파일로 이미지 붙여넣기'}</button>}
       {this.hints(kind==='link'?addReason:fileReason,kind==='md'?'':pasteReason)}
     </div>;
   }
@@ -158,15 +166,15 @@ export class ResourcePanel extends Component<Props,ReturnType<typeof initial>> {
     const editing=selected && this.state.edit && keyOf(this.state.edit)===key;
     return <div key={key} data-source={r.source} data-testid="res-row" data-res-node={r.nodeId} data-current={selected} style={{padding:'6px 8px',borderRadius:6,border:`1px solid ${selected?t.primaryBorder:t.border}`,background:selected?t.primarySoft:t.surfaceAlt}}>
       {editing?this.form(this.state.edit!):<div style={flex}>
-        <button type="button" data-testid="res-select" disabled={!!nav} aria-current={selected?'true':undefined} title={nav || `${r.nodeText} 선택 후 가운데로 이동`} onClick={()=>this.navigate(r)} style={{...flex,flex:1,minWidth:0,textAlign:'left',padding:0,border:0,boxShadow:'none',background:'transparent',cursor:nav?'default':'pointer'}}>
+        <button type="button" data-testid="res-select" disabled={!!nav} aria-current={selected?'true':undefined} title={nav || `${r.nodeText} 선택 후 가운데로 이동`} onClick={()=>{void this.navigate(r);}} style={{...flex,flex:1,minWidth:0,textAlign:'left',padding:0,border:0,boxShadow:'none',background:'transparent',cursor:nav?'default':'pointer'}}>
           <span aria-hidden="true" style={{display:'flex',color:t.accent}}>{link?<I.Link size={13}/>:r.kind==='md'?<MdIcon/>:r.media==='image'?'🖼':r.media==='audio'?'🎤':r.media==='video'?'🎬':'📄'}</span>
           <span style={{minWidth:0}}><b data-testid="res-name" title={name} style={{display:'block',...ellipsis,fontSize:11.5,color:link?t.accent:t.text}}>{name}</b><span style={{display:'block',...ellipsis,fontSize:10,color:t.textSubtle}}>{sub && sub+' · '}노드: {r.nodeText || '제목 없음'}</span></span>
         </button>
         {this.button('res-open','열기',r.kind==='md'?'✍':'↗',open,()=>this.run('open',()=>this.props.onOpen!(r),r),true)}
-        {selected && <>{link? <button type="button" data-testid="res-copy" aria-label="주소 복사" title={extra||'주소 복사'} disabled={!!extra} style={{padding:3,color:t.text}} onClick={e=>{const doc=e.currentTarget.ownerDocument; return this.run('copy',()=>this.props.onCopy!(r,doc),r,()=>{const win=doc.defaultView; if(!win)return; this.clearTimer(); this.setState({copied:key}); this.timer={win,id:win.setTimeout(()=>this.setState({copied:''}),1400)};});}}>{this.state.copied===key?<I.Check size={12}/>:<I.Copy size={12}/>}</button> : this.button('res-download','내려받기',<I.Download size={12}/>,extra,()=>this.run('download',()=>this.props.onDownload!(r),r),true)}
+        {selected && <>{link? <button type="button" data-testid="res-copy" aria-label="주소 복사" title={extra||'주소 복사'} disabled={!!extra} style={{padding:3,color:t.text}} onClick={e=>{const doc=e.currentTarget.ownerDocument; void this.run('copy',()=>this.props.onCopy!(r,doc),r,()=>{const win=doc.defaultView; if(!win)return; this.clearTimer(); this.setState({copied:key}); this.timer={win,id:win.setTimeout(()=>this.setState({copied:''}),1400)};});}}>{this.state.copied===key?<I.Check size={12}/>:<I.Copy size={12}/>}</button> : this.button('res-download','내려받기',<I.Download size={12}/>,extra,()=>this.run('download',()=>this.props.onDownload!(r),r),true)}
           {this.props.onMove&&r.source==='local'&&([-1,1] as const).map(dir=><span key={dir}>{this.button(dir<0?'res-move-up':'res-move-down',dir<0?'위로':'아래로',dir<0?'↑':'↓',this.reason('move',r)||(!(dir<0?r.moveUp:r.moveDown)?'이 방향으로 이동할 수 없습니다.':''),()=>this.run('move',()=>this.props.onMove!(r,dir),r),true)}</span>)}
           {this.button('res-edit','고치기',<I.Pencil size={12}/>,edit,()=>this.setState({error:'',edit:r,draft:link?{...split(r.url),label:r.label??''}:{...blank(),rest:r.path??'',label:r.kind==='md'?r.name.replace(mdName,''):r.name}}),true)}
-          <button type="button" data-testid="res-remove" aria-label="참조 제거" disabled={!!del} title={del || '참조만 제거합니다. 보관함 파일은 삭제하지 않습니다.'} style={{padding:3,color:t.danger}} onClick={e=>{if(this.reason('delete',r)||this.locked)return; const win=e.currentTarget.ownerDocument.defaultView; if(!win){this.setState({error:'제거 여부를 확인할 수 없습니다.'});return;} if(!win.confirm(`「${name}」 참조만 제거할까요? 보관함 파일은 삭제하지 않습니다.`))return; return this.run('delete',()=>this.props.onDelete!(r,'reference-only'),r);}}><I.Trash size={12}/></button>
+          <button type="button" data-testid="res-remove" aria-label="참조 제거" disabled={!!del} title={del || '참조만 제거합니다. 보관함 파일은 삭제하지 않습니다.'} style={{padding:3,color:t.danger}} onClick={e=>{if(this.reason('delete',r)||this.locked)return; const win=e.currentTarget.ownerDocument.defaultView; if(!win){this.setState({error:'제거 여부를 확인할 수 없습니다.'});return;} if(!win.confirm(`「${name}」 참조만 제거할까요? 보관함 파일은 삭제하지 않습니다.`))return; void this.run('delete',()=>this.props.onDelete!(r,'reference-only'),r);}}><I.Trash size={12}/></button>
         </>}
       </div>}
       {this.hints(nav,open,...(selected?[edit,del,extra,this.state.edit&&editing?this.reason('edit',this.state.edit):'']:[]))}

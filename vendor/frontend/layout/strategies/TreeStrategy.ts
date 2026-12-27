@@ -53,13 +53,13 @@ function pushTreeRightNode(
   y: number,
   depth: number,
   parent: string | null,
-  parentColorKey?: string,
+  parentColorKey?: LaidOutNode['parentColorKey'],
 ): void {
   const size = measureTreeRightNode(node, depth);
 
   out.push({
     ...node,
-    layoutType: 'tree-right' as any,
+    layoutType: 'tree-right',
     x,
     y,
     w: size.w,
@@ -72,7 +72,7 @@ function pushTreeRightNode(
     depth,
     parent,
     side: 'right',
-    parentColorKey: parentColorKey as any,
+    parentColorKey,
   });
 }
 
@@ -83,7 +83,7 @@ function arrangeTreeRightNode(
   parentId: string,
   yRef: { value: number },
   out: LaidOutNode[],
-  parentColorKey?: string,
+  parentColorKey?: LaidOutNode['parentColorKey'],
 ): void {
   const size = measureTreeRightNode(node, depth);
 
@@ -121,7 +121,7 @@ export function layoutTreeRight(
   out[0].x = rootX;
   out[0].y = rootY;
   out[0].side = 'right';
-  out[0].layoutType = 'tree-right' as any;
+  out[0].layoutType = 'tree-right';
 
   const rootLeft = rootX - out[0].w / 2;
 
@@ -173,11 +173,11 @@ function pushDownNode(
   y: number,
   depth: number,
   parent: string | null,
-  parentColorKey?: string,
+  parentColorKey?: LaidOutNode['parentColorKey'],
 ): void {
   out.push({
     ...measured.node,
-    layoutType: 'tree-down' as any,
+    layoutType: 'tree-down',
     x,
     y,
     w: measured.w,
@@ -190,7 +190,7 @@ function pushDownNode(
     depth,
     parent,
     side: 'down',
-    parentColorKey: parentColorKey as any,
+    parentColorKey,
   });
 }
 
@@ -201,7 +201,7 @@ function arrangeDownNode(
   depth: number,
   parent: string | null,
   out: LaidOutNode[],
-  parentColorKey?: string,
+  parentColorKey?: LaidOutNode['parentColorKey'],
 ): void {
   pushDownNode(out, measured, x, y, depth, parent, parentColorKey);
 
@@ -244,7 +244,7 @@ export function layoutTreeDown(
   out[0].x = CX;
   out[0].y = rootY;
   out[0].side = 'down';
-  out[0].layoutType = 'tree-down' as any;
+  out[0].layoutType = 'tree-down';
 
   const measuredBranches = branches.map((branch) => measureDownNode(branch, 1));
 
