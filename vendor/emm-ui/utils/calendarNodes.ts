@@ -11,8 +11,12 @@
 //   · 월만 (9월) 이고 조상 노드에 년도가 있으면 그 년도를 쓴다 (2026년 → 9월 → 주)
 //   · "표로 붙여넣기" — 노드 내용에 그 달의 달력 표(일~토 7열, 주마다 한 행)를 붙인다.
 //         일요일·공휴일 날짜는 **굵게** (이름은 넣지 않는다 — 칸이 넓어진다).
-// 주 번호 = 그 해 1월 1일이 든 주가 1주, 일요일 시작 (달력 관행). 12월 마지막 주가
-// 다음 해 1월로 넘어가도 이 해 번호(53주)로 센다.
+// 주 번호 (2026-12-28 수정 — 주 시작 요일에 따라 관행이 다르다):
+//   · 월요일 시작(월~일) = ISO 8601 (한국 표준 KS X ISO 8601): 그해 첫 목요일이 든 주(= 1월 4일이 든 주)가 1주.
+//     연초 며칠은 전년도 52·53주, 연말 며칠은 다음 해 1주일 수 있다 (2027-01-04 가 2027년 1주,
+//     2026-12-28 ~ 2027-01-03 은 2026년 53주).
+//   · 일요일 시작(일~토) = 미국식: 그 해 1월 1일이 든 주가 1주 (엑셀 WEEKNUM 기본). 12월 마지막 주가
+//     다음 해 1월로 넘어가도 이 해 번호(53주)로 센다.
 // 사양: docs/03-editor-core/canvas/10-canvas.md §21.2 · 사용자 가이드 03.
 
 import type { NodeStyle } from '@emm/model';
@@ -50,7 +54,7 @@ export function parseYearMonthText(text: string): YearMonth {
     if (validYear(y) && validMonth(mo)) return { year: y, month: mo };
   }
   // 년/월 (구분자 · 뒤에 일(日)이 더 붙으면 날짜라 보고 년월만 읽는다)
-  m = t.match(/(?<!\d)(\d{4}|\d{2})\s*[/.-]\s*(\d{1,2})(?!\d)/);
+  m = t.match(/(?<!\d)(\d{4}|\d{2})\s*[\/.\-]\s*(\d{1,2})(?!\d)/);
   if (m) {
     const y = toYear(m[1]), mo = Number(m[2]);
     if (validYear(y) && validMonth(mo)) return { year: y, month: mo };
@@ -106,8 +110,19 @@ const addDays = (d: Date, n: number) => new Date(d.getFullYear(), d.getMonth(), 
 export function startOfWeek(d: Date, weekStart: WeekStart = 0): Date {
   return addDays(d, -((d.getDay() - weekStart + 7) % 7));
 }
-/** 그 해의 주 번호 — 1월 1일이 든 주가 1주 (주 시작 요일은 weekStart) */
+/** ISO 8601 주 번호 (월요일 시작) — 그 주의 목요일이 든 해를 기준으로 센다 */
+export function isoWeek(d: Date): { year: number; week: number } {
+  const thu = addDays(d, 3 - ((d.getDay() + 6) % 7)); // 그 주의 목요일
+  const yearStart = utc(thu.getFullYear(), 0, 1);
+  const days = Math.floor((utc(thu.getFullYear(), thu.getMonth(), thu.getDate()) - yearStart) / DAY);
+  return { year: thu.getFullYear(), week: Math.floor(days / 7) + 1 };
+}
+/**
+ * 주 번호 — 월요일 시작은 ISO 8601(그 주의 ISO 연도 기준, year 인자는 쓰지 않는다),
+ * 일요일 시작은 미국식(year 의 1월 1일이 든 주가 1주)
+ */
 export function weekOfYear(d: Date, year = d.getFullYear(), weekStart: WeekStart = 0): number {
+  if (weekStart === 1) return isoWeek(d).week;
   const first = startOfWeek(new Date(year, 0, 1), weekStart);
   const firstUtc = utc(first.getFullYear(), first.getMonth(), first.getDate());
   return Math.floor((utc(d.getFullYear(), d.getMonth(), d.getDate()) - firstUtc) / (7 * DAY)) + 1;
@@ -189,19 +204,27 @@ export function monthsOutline(year: number, months: number[], withWeeks = false,
   return months.map((m) => ({ text: ymText(year, m), children: withWeeks ? weekOutline(year, m, weekStart) : [] }));
 }
 
+/** 글자색을 입힌 셀 글 — GFM 인라인 HTML (에디터·HTML 뷰어가 읽고, 다른 Markdown 앱에서도 같은 색) */
+/* [obsidian-plugin patch] 이 호스트의 캔버스는 인라인 글자색(<span style="color">)을 아직 그리지 못해 원문에 태그가 그대로 보인다.
+ * 코어와 달리 색 태그는 넣지 않고 굵게(**)만 쓴다. 인라인 글자색 렌더를 이식하면 코어와 같은 한 줄로 되돌린다. */
+export const redCell = (text: string, _color = RED_DAY_COLOR) => text;
+
 /**
- * 달력 표 (GFM) — 일~토 7열, 그 달에 걸친 주마다 한 행. 다른 달의 날은 빈 칸.
- * 일요일·공휴일은 **굵게** (이름은 넣지 않는다 — 2026-09-22 사용자 수정 2차).
+ * 달력 표 (GFM) — 맨 왼쪽에 **주 번호** 열, 이어서 7열(주 시작 요일부터), 그 달에 걸친 주마다 한 행. 다른 달의 날은 빈 칸.
+ * 일요일·공휴일은 **굵은 빨간 글자** (이름은 넣지 않는다 — 2026-09-22 사용자 수정 2차, 2026-12-28 빨간 글자 + 주 번호 열).
+ * 주 번호는 주 노드와 같은 규칙(월요일 시작 = ISO 8601, 일요일 시작 = 미국식).
  */
 export function calendarTable(year: number, month: number, weekStart: WeekStart = 0): string {
-  const rows = weekStarts(year, month, weekStart).map((s) =>
-    Array.from({ length: 7 }, (_, i) => {
+  const rows = weekStarts(year, month, weekStart).map((s) => [
+    pad2(weekOfYear(s, year, weekStart)),
+    ...Array.from({ length: 7 }, (_, i) => {
       const d = addDays(s, i);
       if (d.getMonth() !== month - 1) return '';
-      return d.getDay() === 0 || holidayName(d) ? `**${d.getDate()}**` : String(d.getDate());
-    }));
+      return d.getDay() === 0 || holidayName(d) ? redCell(`**${d.getDate()}**`) : String(d.getDate());
+    }),
+  ]);
   const names = dow();
-  const head = Array.from({ length: 7 }, (_, i) => names[(i + weekStart) % 7]);
+  const head = [tr('editor.calendar.weekCol'), ...Array.from({ length: 7 }, (_, i) => names[(i + weekStart) % 7])];
   return buildMdTable(head, rows, head.map(() => 'center'));
 }
 

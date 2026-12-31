@@ -1,6 +1,8 @@
 import { parseOutlineInput, calendarOutline } from '../src/creation';
 import {buildModel,visibleNoteCount,noteSource} from '../src/model';
 import {planAddOutline} from '../src/extendedEdits';
+import {weekOfYear,calendarTable,isoWeek} from '../vendor/emm-ui/utils/calendarNodes';
+import {holidayName} from '../vendor/emm-ui/utils/koreanHolidays';
 let count=0;
 function check(name:string,ok:boolean){if(!ok)throw new Error(name);count++;console.log('PASS '+name);}
 function rejects(fn:()=>unknown){try{fn();return false;}catch{return true;}}
@@ -19,6 +21,10 @@ check('한국 공휴일 이름 전달',days.some(d=>d.text.startsWith('2026/02/1
 check('윤년 2월 29일 포함',calendarOutline(2028,2,'ko').some(w=>w.children?.some(d=>d.text.startsWith('2028/02/29'))));
 check('범위 밖 연도 거절',rejects(()=>calendarOutline(1800,2,'ko')));
 check('잘못된 월 거절',rejects(()=>calendarOutline(2026,13,'ko')));
+check('2027 달력: 2027-03-03은 공휴일이 아님(대통령 선거일 오류 삭제)',!holidayName(new Date(2027,2,3)));
+check('2027 달력: 노동절·제헌절 대체공휴일',holidayName(new Date(2027,4,1))==='노동절'&&holidayName(new Date(2027,4,3))==='노동절 대체공휴일'&&holidayName(new Date(2027,6,19))==='제헌절 대체공휴일');
+check('2027 달력: 월요일 시작은 ISO 8601 (2027-01-04=1주, 2027-01-01=2026년 53주)',weekOfYear(new Date(2027,0,4),2027,1)===1&&isoWeek(new Date(2027,0,1)).year===2026&&isoWeek(new Date(2027,0,1)).week===53);
+const t2027=calendarTable(2027,1,1);check('2027 달력: 표에 주 번호 열, 색 태그 없음',/\|\s*주\s*\|/.test(t2027)&&!/<span/.test(t2027)&&/\*\*1\*\*/.test(t2027));
 const meta=buildModel('# R\n\n```emm\nnodes:\n  R:\n    color: teal\n```\n\n- A\n','note')!;
 check('설정 블록은 노트 수에서 제외',visibleNoteCount(meta.flat[0].node)===0);
 check('설정 블록은 노트 미리보기에서 제외',noteSource(meta,meta.flat[0])==='');

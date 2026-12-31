@@ -190,7 +190,7 @@ export function CalendarNodeDialog({ t, parentLabel, initial, onClose, ownerDocu
           <div style={row}>
             {yearInput}
             <label style={{ ...lbl, marginLeft: 4 }}>{tr('editor.calendar.quarter')}</label>
-            <select data-testid="calendar-quarter" value={quarter} onChange={(e) => setQuarter(e.target.value)} style={{ ...field, width: 150, cursor: 'pointer' }}>
+            <select data-testid="calendar-quarter" value={quarter} onChange={(e) => setQuarter(e.target.value)} style={{ ...field, width: 'auto', flex: 1, minWidth: 150, maxWidth: 330, cursor: 'pointer' }}>
               {[1, 2, 3, 4].map((q) => <option key={q} value={String(q)}>{tr('editor.calendar.quarterOption', { n: q })}</option>)}
             </select>
           </div>
